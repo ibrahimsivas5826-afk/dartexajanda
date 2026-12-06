@@ -1,0 +1,78 @@
+name: datex
+description: "DartexAjanda - Kişisel Ajanda, Kasa ve Dosya Yönetimi Uygulaması"
+publish_to: 'none'
+version: 1.0.1+12
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # UI
+  cupertino_icons: ^1.0.6
+  
+  # Çoklu Dil
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+
+  # Depolama
+  shared_preferences: ^2.2.2
+  path_provider: ^2.1.1
+  flutter_secure_storage: 10.0.0
+  
+  # Galeri ve Dosyalar
+  image_picker: ^1.0.4
+  file_picker: ^8.0.0
+  open_file: ^3.4.0
+  
+  # Biyometrik
+  local_auth: ^2.3.0
+  
+  # Bildirim
+  flutter_local_notifications: ^17.1.2
+  timezone: ^0.9.4
+  permission_handler: ^12.0.1
+  
+  # Paylaşma (galeri "Gönder", yedekleme)
+  share_plus: ^10.1.4
+
+  # AI Sohbet
+  http: ^1.1.0
+
+  # URL Launcher
+  url_launcher: ^6.3.2
+
+  # Sistem Takvimi
+  device_calendar: ^4.3.0
+
+  # Sesli Komut
+  speech_to_text: 7.3.0
+
+  # Reklam
+  google_mobile_ads: ^5.3.1
+
+  # Uygulama İçi Satın Alma
+  in_app_purchase: ^3.2.3
+
+  # Güncelleme Kontrolü
+  upgrader: ^10.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/icon.png"
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/icon/icon.png

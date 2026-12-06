@@ -1,0 +1,84 @@
+name: DartexAjanda AAB derle
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Sürüm kodu (boş bırakırsan pubspec.yaml'daki + sonrası kullanılır)"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Yükleme anahtarının (upload) parmak izi - Play Console'daki ile aynı olmalı
+      EXPECTED_SHA256: "01:A0:28:99:22:2E:7B:5E:23:2D:61:B2:7A:38:C6:06:CE:7C:AB:48:4D:51:93:72:A1:9C:2F:9E:8F:E8:6B:C5"
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Java kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Flutter kur
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.38.x"
+          cache: true
+
+      - name: Imza dosyalarını hazırla
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "HATA: KEYSTORE_BASE64 sırrı tanımlı değil"; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+          {
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
+
+      - name: Paketleri indir
+        run: flutter pub get || flutter pub upgrade
+
+      - name: Kodu denetle (hata varsa burada görünür)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: AAB derle
+        env:
+          ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
+        run: |
+          ARGS=""
+          if [ -n "${{ github.event.inputs.build_number }}" ]; then ARGS="--build-number=${{ github.event.inputs.build_number }}"; fi
+          flutter build appbundle --release $ARGS \
+            --dart-define=ADMOB_BANNER_ID="${{ vars.ADMOB_BANNER_ID }}" \
+            --dart-define=ADMOB_INTERSTITIAL_ID="${{ vars.ADMOB_INTERSTITIAL_ID }}"
+
+      - name: İmzayı doğrula
+        run: |
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          ls -la "$AAB"
+          FP=$(keytool -printcert -jarfile "$AAB" | grep "SHA256:" | head -1 | sed 's/.*SHA256: *//')
+          echo "AAB parmak izi : $FP"
+          echo "Beklenen       : $EXPECTED_SHA256"
+          if [ "$FP" != "$EXPECTED_SHA256" ]; then echo "HATA: Yanlış imza anahtarı!"; exit 1; fi
+          echo "✅ İmza doğru."
+
+      - name: AAB'yi yükle (Artifacts bölümünden indirilecek)
+        uses: actions/upload-artifact@v4
+        with:
+          name: DartexAjanda-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
