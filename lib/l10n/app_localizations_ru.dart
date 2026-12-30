@@ -12,7 +12,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override String get notes => 'Заметки';
   @override String get vault => 'Сейф';
   @override String get gallery => 'Галерея';
-  @override String get chat => 'Чат';
   @override String get settings => 'Настройки';
   @override String get save => 'Сохранить';
   @override String get delete => 'Удалить';
@@ -93,21 +92,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override String get fileDeleted => 'Файл удалён!';
   @override String get allFiles => 'Все';
   @override String get defaultAlbum => 'По умолчанию';
-    @override String get chatTitle => 'DartexAjanda AI (Голос)';
-  @override String get chatHint => 'Введите или произнесите сообщение...';
-  @override String get clearChatTitle => 'Очистить чат';
-  @override String get clearChatMessage => 'Вы уверены, что хотите очистить историю?';
-  @override String get microphonePermissionDenied => '❌ Требуется разрешение микрофона.';
-  @override String get allNotesDeleted => '✅ Все заметки удалены.';
-  @override String get backupCreated => '✅ Резервная копия сохранена в папку Download.';
-  @override String get backupRestored => '✅ Резервная копия восстановлена. Перезагрузка...';
-  @override String get themeChanged => '✅ Тема изменена. Перезагрузка...';
-  @override String get storagePermissionRequired => '❌ Требуется разрешение на доступ к хранилищу.';
-  @override String get backupFileNotFound => '❌ Файл резервной копии не найден.';
-  @override String get apiError => 'Ошибка API';
-  @override String get connectionError => 'Ошибка подключения';
-  @override String passwordSavedFor(String site) => '✅ Пароль для $site сохранён.';
-  @override String calendarEventAdded(String title, String dateStr, String timeStr) => '✅ Событие добавлено: $title ($dateStr $timeStr)';
   // Giriş ekranı
   @override String get enterPin => 'Введите PIN';
   @override String get signIn => 'Войти';

@@ -3,7 +3,7 @@
 /// verilmezse reklamlar KAPALI kalır ve kullanıcıya "Test Reklamı" gösterilmez.
 class AppConfig {
   static const String appName = 'DartexAjanda';
-  static const String appVersion = '1.0.1';
+  static const String appVersion = '1.1.0';
 
   // Google'ın herkese açık deneme kimlikleri (gerçek reklam DEĞİL).
   static const String _testBanner = 'ca-app-pub-3940256099942544/6300978111';
@@ -22,9 +22,6 @@ class AppConfig {
   /// Gerçek kimlikler verilmişse true. Aksi halde hiç reklam yüklenmez.
   static bool get adsEnabled =>
       admobBannerId != _testBanner && admobInterstitialId != _testInterstitial;
-
-  /// Yapay zekâ sohbet servisi (Cloudflare Worker).
-  static const String aiUrl = 'https://winter-hat-f119.ibrahimsivas5826.workers.dev';
 
   static const String feedbackEmail = 'ibrahimsivas5826@gmail.com';
   static const String playStoreUrl =

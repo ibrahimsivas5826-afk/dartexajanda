@@ -12,7 +12,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override String get notes => 'Notlar';
   @override String get vault => 'Kasa';
   @override String get gallery => 'Galeri';
-  @override String get chat => 'Sohbet';
   @override String get settings => 'Ayarlar';
   @override String get save => 'Kaydet';
   @override String get delete => 'Sil';
@@ -93,21 +92,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override String get fileDeleted => 'Dosya silindi!';
   @override String get allFiles => 'Tümü';
   @override String get defaultAlbum => 'Genel';
-    @override String get chatTitle => 'DartexAjanda AI (Sesli)';
-  @override String get chatHint => 'Mesajınızı yazın veya konuşun...';
-  @override String get clearChatTitle => 'Sohbeti Sil';
-  @override String get clearChatMessage => 'Geçmişi temizlemek istediğine emin misin?';
-  @override String get microphonePermissionDenied => '❌ Mikrofon izni gerekli.';
-  @override String get allNotesDeleted => '✅ Tüm notlar silindi.';
-  @override String get backupCreated => '✅ Yedek alındı (Download klasörüne).';
-  @override String get backupRestored => '✅ Yedek geri yüklendi. Uygulama yeniden başlatılıyor...';
-  @override String get themeChanged => '✅ Tema değiştirildi. Uygulama yeniden başlatılıyor...';
-  @override String get storagePermissionRequired => '❌ Depolama izni gerekli.';
-  @override String get backupFileNotFound => '❌ Yedek dosyası bulunamadı.';
-  @override String get apiError => 'API hatası';
-  @override String get connectionError => 'Bağlantı sorunu';
-  @override String passwordSavedFor(String site) => '✅ $site için şifre kaydedildi.';
-  @override String calendarEventAdded(String title, String dateStr, String timeStr) => '✅ Takvime eklendi: $title ($dateStr $timeStr)';
   // Giriş ekranı
   @override String get enterPin => 'PIN Kodunu Girin';
   @override String get signIn => 'Giriş Yap';

@@ -12,7 +12,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override String get notes => 'Notizen';
   @override String get vault => 'Tresor';
   @override String get gallery => 'Galerie';
-  @override String get chat => 'Chat';
   @override String get settings => 'Einstellungen';
   @override String get save => 'Speichern';
   @override String get delete => 'Löschen';
@@ -93,21 +92,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override String get fileDeleted => 'Datei gelöscht!';
   @override String get allFiles => 'Alle';
   @override String get defaultAlbum => 'Standard';
-    @override String get chatTitle => 'DartexAjanda AI (Sprache)';
-  @override String get chatHint => 'Nachricht schreiben oder sprechen...';
-  @override String get clearChatTitle => 'Chat löschen';
-  @override String get clearChatMessage => 'Sind Sie sicher, dass Sie den Verlauf löschen möchten?';
-  @override String get microphonePermissionDenied => '❌ Mikrofonberechtigung erforderlich.';
-  @override String get allNotesDeleted => '✅ Alle Notizen gelöscht.';
-  @override String get backupCreated => '✅ Backup im Download-Ordner gespeichert.';
-  @override String get backupRestored => '✅ Backup wiederhergestellt. Neustart...';
-  @override String get themeChanged => '✅ Design geändert. Neustart...';
-  @override String get storagePermissionRequired => '❌ Speicherberechtigung erforderlich.';
-  @override String get backupFileNotFound => '❌ Backup-Datei nicht gefunden.';
-  @override String get apiError => 'API-Fehler';
-  @override String get connectionError => 'Verbindungsfehler';
-  @override String passwordSavedFor(String site) => '✅ Passwort für $site gespeichert.';
-  @override String calendarEventAdded(String title, String dateStr, String timeStr) => '✅ Kalenderereignis hinzugefügt: $title ($dateStr $timeStr)';
   // Giriş ekranı
   @override String get enterPin => 'PIN eingeben';
   @override String get signIn => 'Anmelden';

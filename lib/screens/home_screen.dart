@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:upgrader/upgrader.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/tr.dart';
 import 'calendar_screen.dart';
 import 'all_notes_screen.dart';
 import 'vault_screen.dart';
 import 'gallery_screen.dart';
-import 'chat_screen.dart';
+import 'shopping_screen.dart';
 import 'settings_screen.dart';
 import '../services/admob_service.dart';
+import '../services/notification_service.dart';
+import '../services/reminder_store.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../config/app_config.dart';
 
@@ -25,7 +28,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _currentIndex = 0;
   BannerAd? _bannerAd;
   bool _isBannerLoading = true;
@@ -33,12 +36,26 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    NotificationService().openDay.addListener(_showCalendar);
     if (AppConfig.adsEnabled) {
       _showAdWithDelay();
       _loadBanner();
     } else {
       _isBannerLoading = false;
     }
+  }
+
+  /// Bildirime dokununca takvim sekmesi açılır.
+  void _showCalendar() {
+    if (NotificationService().openDay.value == null || !mounted || _currentIndex == 0) return;
+    setState(() => _currentIndex = 0);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Uygulama arkadayken bildirimden yapılan değişiklikleri göster.
+    if (state == AppLifecycleState.resumed) ReminderStore.instance.load();
   }
 
   Future<void> _showAdWithDelay() async {
@@ -63,6 +80,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    NotificationService().openDay.removeListener(_showCalendar);
     _bannerAd?.dispose();
     super.dispose();
   }
@@ -74,9 +93,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final List<Widget> screens = [
       const CalendarScreen(),
       const AllNotesScreen(),
+      const ShoppingScreen(),
       const VaultScreen(),
       const GalleryScreen(),
-      const ChatScreen(),
       SettingsScreen(
         onThemeChanged: widget.onThemeChanged,
         isDarkMode: widget.isDarkMode,
@@ -108,14 +127,17 @@ class _HomeScreenState extends State<HomeScreen> {
           backgroundColor: widget.isDarkMode ? const Color(0xFF1E1E2E) : Colors.white,
           selectedItemColor: const Color(0xFF6C63FF),
           unselectedItemColor: widget.isDarkMode ? Colors.grey[400] : Colors.grey[600],
+          // 6 sekme dar ekrana sığsın.
+          selectedFontSize: 11,
+          unselectedFontSize: 10,
           showSelectedLabels: true,
           showUnselectedLabels: true,
           items: [
             BottomNavigationBarItem(icon: const Icon(Icons.calendar_today), label: l10n?.calendar ?? "Takvim"),
             BottomNavigationBarItem(icon: const Icon(Icons.list_alt), label: l10n?.notes ?? "Notlar"),
+            BottomNavigationBarItem(icon: const Icon(Icons.shopping_cart), label: tr('shopping')),
             BottomNavigationBarItem(icon: const Icon(Icons.lock), label: l10n?.vault ?? "Kasa"),
             BottomNavigationBarItem(icon: const Icon(Icons.photo_library), label: l10n?.gallery ?? "Galeri"),
-            BottomNavigationBarItem(icon: const Icon(Icons.chat), label: l10n?.chat ?? "Sohbet"),
             BottomNavigationBarItem(icon: const Icon(Icons.settings), label: l10n?.settings ?? "Ayarlar"),
           ],
         ),

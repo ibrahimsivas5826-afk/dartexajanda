@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:open_file/open_file.dart';
 import 'package:share_plus/share_plus.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/tr.dart';
 
 class GalleryScreen extends StatefulWidget {
   const GalleryScreen({super.key});
@@ -492,7 +493,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     if (!await File(path).exists()) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Dosya bulunamadı.')),
+        SnackBar(content: Text(tr('file_missing'))),
       );
       return;
     }
@@ -501,7 +502,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Paylaşılamadı: $e')),
+        SnackBar(content: Text(tr('share_failed', {'e': e}))),
       );
     }
   }
@@ -564,7 +565,7 @@ class _ImageViewerPageState extends State<_ImageViewerPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.share),
-            tooltip: 'Gönder',
+            tooltip: tr('send'),
             onPressed: () => widget.onShare(widget.paths[_index]),
           ),
         ],

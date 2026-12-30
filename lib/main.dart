@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,7 +6,11 @@ import 'package:local_auth/local_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'services/notification_service.dart';
+import 'services/calendar_service.dart';
+import 'services/reminder_store.dart';
+import 'services/shopping_store.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/tr.dart';
 import 'screens/home_screen.dart';
 import 'services/admob_service.dart';
 import 'config/app_config.dart';
@@ -15,8 +20,26 @@ void main() async {
   if (AppConfig.adsEnabled) {
     MobileAds.instance.initialize();
   }
-  await NotificationService().init();
+  await _prepare();
   runApp(const DatexApp());
+}
+
+/// Kayıtları okur ve bildirimleri tazeler. Buradaki bir hata uygulamanın açılmasını engellemez.
+Future<void> _prepare() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    appLang = prefs.getString('app_language') ?? 'tr';
+    // Yapay zekâ sohbeti kaldırıldı; eski konuşmalar cihazda kalmasın.
+    await prefs.remove('chat_history');
+    await ReminderStore.instance.load();
+    await ShoppingStore.instance.load();
+    await CalendarService.migrate(ReminderStore.instance.events);
+    ReminderStore.instance.listenToBackground();
+    await NotificationService().init();
+    unawaited(NotificationService().syncAll(ReminderStore.instance.events));
+  } catch (e) {
+    debugPrint('Açılış hazırlığı hatası: $e');
+  }
 }
 
 class DatexApp extends StatefulWidget {
@@ -57,6 +80,7 @@ class _DatexAppState extends State<DatexApp> {
     final prefs = await SharedPreferences.getInstance();
     final darkMode = prefs.getBool('dark_mode') ?? false;
     final langCode = prefs.getString('app_language') ?? 'tr';
+    appLang = langCode;
     setState(() {
       _isDarkMode = darkMode;
       _locale = Locale(langCode);
@@ -69,9 +93,6 @@ class _DatexAppState extends State<DatexApp> {
     await prefs.setBool('dark_mode', isDark);
   }
 
-  void changeLanguage(String langCode) {
-    setState(() => _locale = Locale(langCode));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +234,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
       }
 
       final bool didAuthenticate = await auth.authenticate(
-        localizedReason: 'Uygulamaya erişmek için kimliğinizi doğrulayın',
+        localizedReason: tr('bio_reason'),
         options: const AuthenticationOptions(
           stickyAuth: true,
           biometricOnly: false,
@@ -269,7 +290,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
     final now = DateTime.now();
     if (_lockedUntil != null && now.isBefore(_lockedUntil!)) {
       final left = _lockedUntil!.difference(now).inSeconds + 1;
-      setState(() => _error = 'Çok fazla hatalı deneme. $left sn sonra tekrar deneyin.');
+      setState(() => _error = tr('pin_wait', {'s': left}));
       _pinController.clear();
       return;
     }
@@ -299,9 +320,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
       if (_failedAttempts >= 5) {
         _failedAttempts = 0;
         _lockedUntil = DateTime.now().add(const Duration(seconds: 30));
-        setState(() => _error = 'Çok fazla hatalı deneme. 30 sn bekleyin.');
+        setState(() => _error = tr('pin_wait', {'s': 30}));
       } else {
-        setState(() => _error = 'Hatalı PIN. Tekrar deneyin.');
+        setState(() => _error = tr('pin_wrong'));
       }
       _pinController.clear();
     }

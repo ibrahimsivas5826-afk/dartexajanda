@@ -1,71 +1,109 @@
 import 'package:device_calendar/device_calendar.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../config/app_config.dart';
+import '../logic/reminder_logic.dart' as logic;
 
+/// Telefonun kendi takvimiyle isteğe bağlı eşitleme (Ayarlar > Bildirim ayarları).
 class CalendarService {
-  static final DeviceCalendarPlugin _deviceCalendar = DeviceCalendarPlugin();
+  static final DeviceCalendarPlugin _plugin = DeviceCalendarPlugin();
+  static const String prefKey = 'sync_system_calendar';
 
-  static Future<String?> addEventToCalendar({
-    required String title,
-    required String description,
-    required DateTime startDate,
-    required DateTime endDate,
-  }) async {
-    final status = await Permission.calendar.request();
-    if (!status.isGranted) {
-      debugPrint('Takvim izni verilmedi');
-      return null;
-    }
+  static Future<bool> isEnabled() async =>
+      (await SharedPreferences.getInstance()).getBool(prefKey) ?? false;
 
-    final calendarsResult = await _deviceCalendar.retrieveCalendars();
-    final calendars = calendarsResult.data;
-    if (calendars == null || calendars.isEmpty) {
-      debugPrint('Takvim bulunamadı');
-      return null;
-    }
+  /// Ayar 1.1.0 ile geldi: eskiden takvime yazmış kullanıcılarda açık başlar.
+  static Future<void> migrate(logic.ReminderMap events) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.containsKey(prefKey)) return;
+    final used = events.values.any((l) => l.any((e) => e['calendarEventId'] != null));
+    await prefs.setBool(prefKey, used);
+  }
 
-    final defaultCalendar = calendars.firstWhere(
-      (cal) => cal.isDefault == true,
-      orElse: () => calendars.first,
-    );
-
-    final event = Event(
-      defaultCalendar.id!,
-      title: title,
-      description: description,
-      start: TZDateTime.from(startDate, local),
-      end: TZDateTime.from(endDate, local),
-    );
-
-    final result = await _deviceCalendar.createOrUpdateEvent(event);
-    if (result?.isSuccess == true) {
-      debugPrint('Etkinlik eklendi, ID: ${result?.data}');
-      return result?.data;
-    } else {
-      debugPrint('Etkinlik eklenemedi');
-      return null;
+  static Future<bool> requestPermission() async {
+    try {
+      final r = await _plugin.requestPermissions();
+      return r.isSuccess && r.data == true;
+    } catch (e) {
+      debugPrint('Takvim izni: $e');
+      return false;
     }
   }
 
-  static Future<bool> deleteEvent(String calendarId, String eventId) async {
-    final status = await Permission.calendar.request();
-    if (!status.isGranted) return false;
-
-    // deleteEvent List<Event>? döner; çağrıyı yapıp sonucu görmezden geleceğiz
-    await _deviceCalendar.deleteEvent(calendarId, eventId);
-    // Silme işlemi herhangi bir istisna fırlatmazsa başarılı sayalım
-    return true;
+  static Future<bool> _hasPermission() async {
+    final r = await _plugin.hasPermissions();
+    return r.isSuccess && r.data == true;
   }
 
-  static Future<String?> getDefaultCalendarId() async {
-    final calendarsResult = await _deviceCalendar.retrieveCalendars();
-    final calendars = calendarsResult.data;
-    if (calendars == null || calendars.isEmpty) return null;
+  static Future<String?> _defaultCalendarId() async {
+    final list = (await _plugin.retrieveCalendars()).data;
+    if (list == null) return null;
+    final writable = list.where((c) => c.isReadOnly != true).toList();
+    if (writable.isEmpty) return null;
+    return writable
+        .firstWhere((c) => c.isDefault == true, orElse: () => writable.first)
+        .id;
+  }
 
-    final defaultCalendar = calendars.firstWhere(
-      (cal) => cal.isDefault == true,
-      orElse: () => calendars.first,
-    );
-    return defaultCalendar.id;
+  static RecurrenceRule? _rule(String repeat) {
+    switch (repeat) {
+      case 'daily':
+        return RecurrenceRule(frequency: Frequency.daily);
+      case 'weekdays':
+        return RecurrenceRule(frequency: Frequency.weekly, byWeekDays: [
+          for (var d = 1; d <= 5; d++) ByWeekDayEntry(d),
+        ]);
+      case 'weekly':
+        return RecurrenceRule(frequency: Frequency.weekly);
+      case 'monthly':
+        return RecurrenceRule(frequency: Frequency.monthly);
+      case 'yearly':
+        return RecurrenceRule(frequency: Frequency.yearly);
+      default:
+        return null;
+    }
+  }
+
+  /// Takvime yazar; kayda eklenecek alanları döndürür (kapalıysa boş).
+  static Future<Map<String, dynamic>> addFor(String key, logic.Reminder r) async {
+    if (!await isEnabled()) return const {};
+    try {
+      if (!await _hasPermission() && !await requestPermission()) {
+        return const {};
+      }
+      final calendarId = await _defaultCalendarId();
+      if (calendarId == null) return const {};
+      final day = logic.parseDayKey(key);
+      final (h, m) = logic.timeOf(r);
+      final start = DateTime(day.year, day.month, day.day, h, m);
+      final result = await _plugin.createOrUpdateEvent(Event(
+        calendarId,
+        title: r['title'] as String?,
+        description: (r['note'] ?? AppConfig.appName).toString(),
+        start: TZDateTime.from(start, local),
+        end: TZDateTime.from(start.add(const Duration(hours: 1)), local),
+        recurrenceRule: _rule(logic.repeatOf(r)),
+        // Telefonun takvimi ayrıca çalmasın; bildirimi biz veriyoruz.
+        reminders: [],
+      ));
+      final id = result?.data;
+      if (result?.isSuccess != true || id == null) return const {};
+      return {'calendarEventId': id, 'calendarId': calendarId};
+    } catch (e) {
+      debugPrint('Takvime eklenemedi: $e');
+      return const {};
+    }
+  }
+
+  static Future<void> removeFor(logic.Reminder r) async {
+    final eventId = r['calendarEventId'];
+    if (eventId is! String) return;
+    try {
+      if (!await _hasPermission()) return;
+      final calendarId = r['calendarId'] as String? ?? await _defaultCalendarId();
+      if (calendarId != null) await _plugin.deleteEvent(calendarId, eventId);
+    } catch (e) {
+      debugPrint('Takvimden silinemedi: $e');
+    }
   }
 }

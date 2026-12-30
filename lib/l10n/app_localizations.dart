@@ -42,7 +42,6 @@ abstract class AppLocalizations {
   String get notes;
   String get vault;
   String get gallery;
-  String get chat;
   String get settings;
   String get save;
   String get delete;
@@ -115,22 +114,6 @@ abstract class AppLocalizations {
   String get allFiles;
   String get defaultAlbum;
 
-  // Sohbet
-  String get chatTitle;
-  String get chatHint;
-  String get clearChatTitle;
-  String get clearChatMessage;
-  String get microphonePermissionDenied;
-  String get allNotesDeleted;
-  String get backupCreated;
-  String get backupRestored;
-  String get themeChanged;
-  String get storagePermissionRequired;
-  String get backupFileNotFound;
-  String get apiError;
-  String passwordSavedFor(String site);
-  String calendarEventAdded(String title, String dateStr, String timeStr);
-  String get connectionError;
 
   // Giriş ekranı
   String get enterPin;

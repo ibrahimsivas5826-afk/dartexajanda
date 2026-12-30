@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/tr.dart';
 
 class VaultScreen extends StatefulWidget {
   const VaultScreen({super.key});
@@ -205,12 +206,12 @@ class _VaultScreenState extends State<VaultScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sil', style: TextStyle(fontSize: 16)),
-        content: const Text('Bu şifreyi silmek istediğinize emin misiniz?', style: TextStyle(fontSize: 14)),
+        title: Text(AppLocalizations.of(context)!.delete, style: const TextStyle(fontSize: 16)),
+        content: Text(tr('pw_delete_msg'), style: const TextStyle(fontSize: 14)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('İptal', style: TextStyle(fontSize: 13)),
+            child: Text(AppLocalizations.of(context)!.cancel, style: const TextStyle(fontSize: 13)),
           ),
           TextButton(
             onPressed: () {
@@ -220,10 +221,10 @@ class _VaultScreenState extends State<VaultScreen> {
               _savePasswords();
               Navigator.pop(context);
               ScaffoldMessenger.of(this.context).showSnackBar(
-                const SnackBar(content: Text('Şifre silindi!'), duration: Duration(seconds: 1)),
+                SnackBar(content: Text(tr('pw_deleted')), duration: const Duration(seconds: 1)),
               );
             },
-            child: const Text('Sil', style: TextStyle(color: Colors.red, fontSize: 13)),
+            child: Text(AppLocalizations.of(context)!.delete, style: const TextStyle(color: Colors.red, fontSize: 13)),
           ),
         ],
       ),
@@ -238,7 +239,7 @@ class _VaultScreenState extends State<VaultScreen> {
     super.dispose();
   }
 
-  void _copyToClipboard(String text, String type) {
+  void _copyToClipboard(String text) {
     Clipboard.setData(ClipboardData(text: text));
     // Kopyalanan şifre panoda kalmasın: 30 sn sonra temizle.
     _clipboardTimer?.cancel();
@@ -249,7 +250,7 @@ class _VaultScreenState extends State<VaultScreen> {
       }
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$type kopyalandı! (30 sn sonra panodan silinir)'), duration: const Duration(seconds: 2)),
+      SnackBar(content: Text(tr('pw_copied')), duration: const Duration(seconds: 2)),
     );
   }
 
@@ -330,7 +331,7 @@ class _VaultScreenState extends State<VaultScreen> {
                             ),
                             const SizedBox(width: 8),
                             GestureDetector(
-                              onTap: () => _copyToClipboard(item['password']!, l10n?.copied ?? 'Şifre'),
+                              onTap: () => _copyToClipboard(item['password']!),
                               child: const Icon(Icons.copy, size: 14, color: Colors.grey),
                             ),
                           ],
