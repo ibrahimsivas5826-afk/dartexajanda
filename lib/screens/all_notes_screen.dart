@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
-import '../services/notification_service.dart';
-import '../services/calendar_service.dart';
+import '../l10n/tr.dart';
+import '../logic/reminder_logic.dart';
+import '../logic/shopping_logic.dart' show normalizeName;
+import '../services/reminder_store.dart';
+import '../widgets/reminder_editor.dart';
+import '../widgets/reminder_tile.dart';
+
+typedef _Row = (String key, Reminder reminder, DateTime day);
 
 class AllNotesScreen extends StatefulWidget {
   const AllNotesScreen({super.key});
@@ -13,174 +17,153 @@ class AllNotesScreen extends StatefulWidget {
 }
 
 class _AllNotesScreenState extends State<AllNotesScreen> {
-  Map<String, List<Map<String, dynamic>>> _allEvents = {};
+  final _search = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    _loadEvents();
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
-  void _loadEvents() async {
-    final prefs = await SharedPreferences.getInstance();
-    final String? data = prefs.getString('calendar_events');
-    if (data != null) {
-      final Map<String, dynamic> temp = jsonDecode(data);
-      final Map<String, List<Map<String, dynamic>>> tempEvents = {};
-      temp.forEach((key, value) {
-        tempEvents[key] = List<Map<String, dynamic>>.from(value);
-      });
-      setState(() {
-        _allEvents = tempEvents;
-      });
-    }
-  }
+  /// Geciken / bugün / yaklaşan / tamamlanan olarak ayırır.
+  Map<String, List<_Row>> _group(ReminderMap events) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final q = normalizeName(_search.text);
+    final overdue = <_Row>[], todays = <_Row>[], upcoming = <_Row>[], done = <_Row>[];
 
-  void _saveEvents() async {
-    final prefs = await SharedPreferences.getInstance();
-    final Map<String, dynamic> saveData = {};
-    _allEvents.forEach((key, value) {
-      saveData[key] = value;
+    events.forEach((key, list) {
+      for (final r in list) {
+        if (q.isNotEmpty && !normalizeName('${r['title']} ${r['note'] ?? ''}').contains(q)) {
+          continue;
+        }
+        if (repeatOf(r) == 'none') {
+          final day = parseDayKey(key);
+          final row = (key, r, day);
+          if (isDoneOn(r, key)) {
+            done.add(row);
+          } else if (day.isBefore(today)) {
+            overdue.add(row);
+          } else if (day == today) {
+            todays.add(row);
+          } else {
+            upcoming.add(row);
+          }
+        } else if (occursOn(r, key, today)) {
+          todays.add((key, r, today));
+        } else {
+          final next = occurrencesAfter(r, key, now);
+          if (next.isNotEmpty) {
+            final n = next.first;
+            upcoming.add((key, r, DateTime(n.year, n.month, n.day)));
+          }
+        }
+      }
     });
-    await prefs.setString('calendar_events', jsonEncode(saveData));
-  }
 
-  void _deleteNote(String dateKey, int index) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sil', style: TextStyle(fontSize: 16)),
-        content: const Text('Bu hatırlatıcıyı silmek istediğinize emin misiniz?', style: TextStyle(fontSize: 14)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('İptal', style: TextStyle(fontSize: 13))),
-          TextButton(
-            onPressed: () async {
-              final removed = _allEvents[dateKey]![index];
-              setState(() {
-                _allEvents[dateKey]!.removeAt(index);
-                if (_allEvents[dateKey]!.isEmpty) {
-                  _allEvents.remove(dateKey);
-                }
-              });
-              _saveEvents();
-              // Bildirimi ve sistem takvimi kaydını da kaldır.
-              if (removed['id'] is int) {
-                await NotificationService().cancelNotification(removed['id'] as int);
-              }
-              if (removed['calendarEventId'] != null) {
-                final calId = await CalendarService.getDefaultCalendarId();
-                if (calId != null) {
-                  await CalendarService.deleteEvent(calId, removed['calendarEventId'] as String);
-                }
-              }
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: const Text('Sil', style: TextStyle(color: Colors.red, fontSize: 13)),
-          ),
-        ],
-      ),
-    );
-  }
+    int compare(_Row a, _Row b) {
+      final c = a.$3.compareTo(b.$3);
+      if (c != 0) return c;
+      final (ah, am) = timeOf(a.$2);
+      final (bh, bm) = timeOf(b.$2);
+      return (ah * 60 + am).compareTo(bh * 60 + bm);
+    }
 
-  List<MapEntry<String, List<Map<String, dynamic>>>> _getAllNotesSorted() {
-    final entries = _allEvents.entries.toList();
-    entries.sort((a, b) => b.key.compareTo(a.key));
-    return entries;
-  }
-
-  String _formatDate(String dateStr) {
-    final parts = dateStr.split('-');
-    return '${parts[2]}.${parts[1]}.${parts[0]}';
+    overdue.sort((a, b) => compare(b, a));
+    todays.sort(compare);
+    upcoming.sort(compare);
+    done.sort((a, b) => compare(b, a));
+    return {
+      'sec_overdue': overdue,
+      'sec_today': todays,
+      'sec_upcoming': upcoming,
+      'sec_done': done,
+    };
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final allNotes = _getAllNotesSorted();
-    
+    final l10n = AppLocalizations.of(context)!;
+    final store = ReminderStore.instance;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: Text(l10n?.notes ?? 'Notlar', style: const TextStyle(fontSize: 16)),
-        centerTitle: true,
-      ),
-      body: allNotes.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.event_note, size: 60, color: Colors.grey),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n?.noRemindersYet ?? 'Henüz hatırlatıcı eklenmemiş',
-                    style: const TextStyle(color: Colors.grey, fontSize: 13),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    l10n?.addReminderFromCalendar ?? 'Takvim sayfasından hatırlatıcı ekleyin',
-                    style: const TextStyle(color: Colors.grey, fontSize: 11),
-                  ),
-                ],
+      appBar: AppBar(title: Text(l10n.notes), centerTitle: true),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([store, _search]),
+        builder: (context, _) {
+          if (store.events.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.event_note, size: 60, color: Colors.grey),
+                    const SizedBox(height: 12),
+                    Text(l10n.noRemindersYet, style: const TextStyle(color: Colors.grey)),
+                  ],
+                ),
               ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(10),
-              itemCount: allNotes.length,
-              itemBuilder: (context, index) {
-                final entry = allNotes[index];
-                final dateStr = entry.key;
-                final notes = entry.value;
-                final formattedDate = _formatDate(dateStr);
-                
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  elevation: 1,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Theme(
-                    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      dense: true,
-                      visualDensity: const VisualDensity(vertical: -2),
-                      tilePadding: const EdgeInsets.symmetric(horizontal: 12),
-                      childrenPadding: const EdgeInsets.only(bottom: 4),
-                      leading: CircleAvatar(
-                        backgroundColor: const Color(0xFF6C63FF),
-                        radius: 14,
-                        child: Text(
-                          formattedDate.split('.')[0],
-                          style: const TextStyle(color: Colors.white, fontSize: 11),
-                        ),
+            );
+          }
+          final sections = _group(store.events);
+          final empty = sections.values.every((s) => s.isEmpty);
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+            children: [
+              TextField(
+                controller: _search,
+                decoration: InputDecoration(
+                  hintText: tr('search'),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(icon: const Icon(Icons.clear), onPressed: _search.clear),
+                  isDense: true,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              if (empty)
+                Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Text(tr('nothing_found'),
+                      textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+                ),
+              for (final s in sections.entries)
+                if (s.value.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
+                    child: Text(
+                      '${tr(s.key)} (${s.value.length})',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: s.key == 'sec_overdue'
+                            ? Theme.of(context).colorScheme.error
+                            : Colors.grey,
                       ),
-                      title: Text(
-                        formattedDate,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                      ),
-                      subtitle: Text(
-                        '${notes.length} ${l10n?.reminders ?? "hatırlatıcı"}',
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                      children: notes.asMap().entries.map((entry) {
-                        final idx = entry.key;
-                        final note = entry.value;
-                        return ListTile(
-                          dense: true,
-                          visualDensity: const VisualDensity(vertical: -2),
-                          leading: const Icon(Icons.alarm, color: Color(0xFF6C63FF), size: 18),
-                          title: Text(note['title'], style: const TextStyle(fontSize: 13)),
-                          subtitle: Text(note['time'], style: const TextStyle(fontSize: 11)),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
-                            onPressed: () => _deleteNote(dateStr, idx),
-                          ),
-                        );
-                      }).toList(),
                     ),
                   ),
-                );
-              },
-            ),
+                  for (final (key, r, day) in s.value)
+                    ReminderTile(
+                      key: ValueKey('${s.key}-${r['id']}'),
+                      startKey: key,
+                      reminder: r,
+                      day: day,
+                      showDate: s.key != 'sec_today',
+                    ),
+                ],
+            ],
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'fab_notes',
+        backgroundColor: const Color(0xFF6C63FF),
+        tooltip: l10n.newReminder,
+        onPressed: () => showReminderEditor(context, day: DateTime.now()),
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
     );
   }
 }

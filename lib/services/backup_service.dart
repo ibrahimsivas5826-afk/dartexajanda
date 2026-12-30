@@ -8,7 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// paylaşma ekranı açılır; kullanıcı nereye kaydedeceğini (Drive, Dosyalar, e-posta...) seçer.
 class BackupService {
   /// Yedekte olmaması gerekenler (cihaza/satın alıma özel ayarlar).
-  static const Set<String> skipKeys = {'ads_removed', 'biometric_enabled'};
+  static const Set<String> skipKeys = {
+    'ads_removed', 'biometric_enabled', 'device_time_zone', 'sync_system_calendar', 'chat_history',
+  };
 
   static Future<void> createAndShare() async {
     final prefs = await SharedPreferences.getInstance();

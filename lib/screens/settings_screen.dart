@@ -13,6 +13,11 @@ import '../l10n/app_localizations.dart';
 import '../main.dart';
 import '../config/app_config.dart';
 import '../services/backup_service.dart';
+import '../services/notification_service.dart';
+import '../services/reminder_store.dart';
+import '../services/shopping_store.dart';
+import '../l10n/tr.dart';
+import 'notification_settings_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   final Function(bool) onThemeChanged;
@@ -116,7 +121,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('✅ Reklamlar başarıyla kaldırıldı!')),
+        SnackBar(content: Text(tr('ads_done'))),
       );
     }
   }
@@ -125,7 +130,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // Debug'da veya Play Store dışı kurulumda IAP çalışmaz, uyarı verelim
     if (!kReleaseMode) {
       _showSnackBar(
-        "Satın alma yalnızca Google Play'deki resmî sürümde geçerlidir.",
+        tr('iap_only_play'),
         isError: false,
       );
       return;
@@ -138,7 +143,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!available) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Mağaza kullanılamıyor.')),
+            SnackBar(content: Text(tr('store_na'))),
           );
         }
         setState(() => _isPurchasing = false);
@@ -152,7 +157,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (response.productDetails.isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Ürün bulunamadı.')),
+            SnackBar(content: Text(tr('product_na'))),
           );
         }
         setState(() => _isPurchasing = false);
@@ -166,7 +171,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       debugPrint('Satın alma hatası: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Hata: $e')),
+          SnackBar(content: Text(tr('error', {'e': e}))),
         );
       }
       setState(() => _isPurchasing = false);
@@ -177,17 +182,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('app_language', langCode);
     setState(() => _selectedLanguage = langCode);
-    _showSnackBar("Dil değiştirildi. Uygulama yeniden başlatılacak...");
-    Future.delayed(const Duration(seconds: 1), () {
-      if (mounted) DatexApp.restartApp(context);
-    });
+    appLang = langCode;
+    // Kanal adları ve kurulu bildirimler de yeni dile geçsin.
+    await NotificationService().createChannels();
+    unawaited(NotificationService().syncAll(ReminderStore.instance.events));
+    if (mounted) DatexApp.restartApp(context);
   }
 
   void _showLanguageDialog() {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text("Uygulama Dili"),
+        title: Text(AppLocalizations.of(context)!.languageDialogTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: _languages.entries.map((entry) {
@@ -207,7 +213,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text("Kapat"),
+            child: Text(tr('close_btn')),
           ),
         ],
       ),
@@ -224,9 +230,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _isLoading = true);
     try {
       await BackupService.createAndShare();
-      _showSnackBar("✅ Yedek hazır. Kaydetmek istediğiniz yeri seçin.");
+      _showSnackBar(tr('backup_ready'));
     } catch (e) {
-      _showSnackBar("❌ Yedekleme hatası: $e", isError: true);
+      _showSnackBar(tr('backup_err', {'e': e}), isError: true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -247,12 +253,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Geri Yükle'),
-          content: const Text(
-              'Seçtiğiniz yedek, şu anki notlarınızın ve kayıtlarınızın üzerine yazılacak. Devam edilsin mi?'),
+          title: Text(tr('restore')),
+          content: Text(tr('restore_msg')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
-            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Geri Yükle')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.giveUp)),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('restore'))),
           ],
         ),
       );
@@ -263,7 +268,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final jsonString = await File(path).readAsString();
       final decoded = jsonDecode(jsonString);
       if (decoded is! Map<String, dynamic>) {
-        throw const FormatException('Bu bir DartexAjanda yedeği değil.');
+        throw FormatException(tr('restore_bad'));
+      }
+      if (!decoded.containsKey('calendar_events') && !decoded.containsKey('shopping_lists')) {
+        throw FormatException(tr('restore_bad'));
       }
 
       final prefs = await SharedPreferences.getInstance();
@@ -287,12 +295,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       }
 
-      _showSnackBar("✅ Veriler geri yüklendi! Uygulama yeniden başlatılacak.");
+      // Geri yüklenen hatırlatıcıların bildirimleri de kurulsun.
+      await NotificationService().ensurePermission();
+      await ReminderStore.instance.forgetCalendarLinks();
+      await ShoppingStore.instance.load();
+      _showSnackBar(tr('restore_ok'));
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) DatexApp.restartApp(context);
       });
     } catch (e) {
-      _showSnackBar("❌ Geri yükleme hatası: $e", isError: true);
+      _showSnackBar(tr('restore_err', {'e': e}), isError: true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -302,20 +314,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final Uri emailUri = Uri(
       scheme: 'mailto',
       path: AppConfig.feedbackEmail,
-      query: 'subject=${Uri.encodeComponent('DartexAjanda Geri Bildirim')}&body=${Uri.encodeComponent('Uygulama hakkındaki düşünceleriniz:')}',
+      query: 'subject=${Uri.encodeComponent(tr('fb_subject'))}&body=${Uri.encodeComponent(tr('fb_body'))}',
     );
     if (await canLaunchUrl(emailUri)) {
       await launchUrl(emailUri);
     } else {
-      _showSnackBar("E-posta uygulaması bulunamadı!", isError: true);
+      _showSnackBar(tr('mail_na'), isError: true);
     }
   }
 
   Future<void> _shareApp() async {
     try {
-      await Share.share('DartexAjanda uygulamasını dene: ${AppConfig.playStoreUrl}');
+      await Share.share(tr('share_app_text', {'u': AppConfig.playStoreUrl}));
     } catch (e) {
-      _showSnackBar("Paylaşılamadı!", isError: true);
+      _showSnackBar(tr('share_failed', {'e': e}), isError: true);
     }
   }
 
@@ -324,16 +336,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context)?.privacyPolicy ?? "Gizlilik Politikası"),
-        content: const SingleChildScrollView(
-          child: Text(
-            "• Notlarınız, hatırlatıcılarınız, şifre kasası kayıtlarınız ve galeri dosyalarınız yalnızca cihazınızda saklanır; bizim sunucularımıza gönderilmez.\n\n"
-            "• Yapay zekâ sohbetinde yazdığınız mesajlar, cevap üretilmesi için internet üzerinden bir yapay zekâ servisine gönderilir. Şifre ve hassas bilgilerinizi sohbete yazmamanızı öneririz.\n\n"
-            "• Hatırlatıcılar telefonunuzun takvimine de eklenir (izin verirseniz). Sesli komut için mikrofon izni, galeri için kamera/fotoğraf seçici kullanılır.\n\n"
-            "• Reklamlar etkinleştirildiğinde Google AdMob reklam kimliğinizi kullanabilir.\n\n"
-            "• Yedek dosyasını siz oluşturur ve istediğiniz yere kaydedersiniz; yedek dosyası şifrelenmez, güvenli bir yerde saklayın.\n\n"
-            "• Uygulamayı silerseniz cihazdaki tüm verileriniz de silinir.",
-            style: TextStyle(fontSize: 14),
-          ),
+        content: SingleChildScrollView(
+          child: Text(tr('privacy_text'), style: const TextStyle(fontSize: 14)),
         ),
         actions: [
           TextButton(
@@ -343,7 +347,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 await launchUrl(uri, mode: LaunchMode.externalApplication);
               }
             },
-            child: const Text("Tam metin"),
+            child: Text(tr('full_text')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -365,10 +369,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Icon(Icons.apps, size: 60, color: Color(0xFF6C63FF)),
             const SizedBox(height: 10),
             const Text(AppConfig.appName, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const Text("Sürüm: ${AppConfig.appVersion}", style: TextStyle(fontSize: 14)),
-            const Text("Geliştirici: Halil İbrahim Şimşek", style: TextStyle(fontSize: 12)),
+            Text(tr('version', {'v': AppConfig.appVersion}), style: const TextStyle(fontSize: 14)),
+            Text(tr('developer'), style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 10),
-            const Text("Kişisel organizasyon asistanınız", style: TextStyle(fontSize: 12)),
+            Text(tr('tagline'), style: const TextStyle(fontSize: 12)),
             const Text("© 2026 DartexAjanda", style: TextStyle(fontSize: 12)),
           ],
         ),
@@ -397,9 +401,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               TextField(
                 controller: newPinController,
-                decoration: const InputDecoration(
-                  hintText: "Yeni Şifre (4 haneli)",
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  hintText: tr('pin_new_hint'),
+                  border: const OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.number,
                 obscureText: true,
@@ -408,9 +412,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 12),
               TextField(
                 controller: confirmPinController,
-                decoration: const InputDecoration(
-                  hintText: "Şifreyi Tekrar Girin",
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  hintText: tr('pin_again_hint'),
+                  border: const OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.number,
                 obscureText: true,
@@ -433,20 +437,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 final newPin = newPinController.text;
                 final confirmPin = confirmPinController.text;
 
-                if (newPin.length != 4) {
-                  setStateDialog(() => error = "Şifre 4 haneli olmalı!");
+                if (!RegExp(r'^\d{4}$').hasMatch(newPin)) {
+                  setStateDialog(() => error = tr('pin_len'));
                   return;
                 }
                 if (newPin != confirmPin) {
-                  setStateDialog(() => error = "Şifreler uyuşmuyor!");
+                  setStateDialog(() => error = tr('pin_mismatch'));
                   return;
                 }
 
                 await _storage.write(key: 'user_pin', value: newPin);
                 
-                if (mounted) {
+                if (context.mounted) {
                   Navigator.pop(context);
-                  _showSnackBar("✅ Şifre başarıyla değiştirildi!");
+                  _showSnackBar(tr('pin_changed'));
                 }
               },
               child: Text(AppLocalizations.of(context)?.save ?? "Kaydet"),
@@ -518,12 +522,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ]),
                 
+                _buildHeader(tr('notif_header')),
+                _buildCard([
+                  _buildTile(Icons.notifications_active, tr('notif_settings'), primaryColor,
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => const NotificationSettingsScreen()))),
+                ]),
                 _buildHeader(l10n?.backup ?? "YEDEKLEME"),
                 _buildCard([
                   _buildTile(Icons.backup, l10n?.backupToDevice ?? "Telefona Yedekle", Colors.green, onTap: _backupToDevice),
                   _buildDivider(),
                   _buildTile(Icons.restore, l10n?.restoreFromBackup ?? "Yedekten Geri Yükle", Colors.orange, onTap: _restoreFromDevice),
                 ]),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: Text(tr('backup_scope'),
+                      style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                ),
                 _buildHeader(l10n?.preferences ?? "TERCİHLER"),
                 _buildCard([
                   _buildSwitchTile(Icons.dark_mode_rounded, l10n?.darkTheme ?? "Koyu Tema", Colors.amber, _darkMode, (v) {
