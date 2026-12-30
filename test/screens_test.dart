@@ -20,6 +20,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_plugins.dart';
+
 final _shot = GlobalKey();
 
 Future<void> _loadFonts() async {
@@ -74,6 +76,8 @@ Future<void> _save(WidgetTester t, String name) async {
 
 void main() {
   setUpAll(_loadFonts);
+
+  setUp(() => FakePlugins().install());
 
   Future<void> seed(String lang) async {
     appLang = lang;
