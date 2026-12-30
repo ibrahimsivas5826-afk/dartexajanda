@@ -23,7 +23,6 @@ class PlaceStore extends ChangeNotifier {
   String result = 'ok';
   int _lastId = 0;
   bool _listening = false;
-  Timer? _shoppingTimer;
 
   /// Bildirim kimliği olarak da kullanılır; 32 bit'e sığar.
   int _newId() {
@@ -153,9 +152,8 @@ class PlaceStore extends ChangeNotifier {
   }
 
   void _shoppingChanged() {
-    if (!tasks.any((t) => t['list'] != null)) return;
-    _shoppingTimer?.cancel();
-    _shoppingTimer = Timer(const Duration(milliseconds: 700), sync);
+    // Alanlar değişmediği için telefon yalnızca bildirim metnini tazeler.
+    if (tasks.any((t) => t['list'] != null)) unawaited(sync());
   }
 
   // ==================== ALANLAR ====================

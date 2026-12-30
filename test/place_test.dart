@@ -102,7 +102,7 @@ void main() {
     await store.saveTask({'place': id, 'title': 'Alışveriş', 'when': 'enter', 'once': false, 'list': 1});
     expect((sent()['tasks'] as List).single['body'], 'Alana girdiniz: Ev\n2 kg Domates');
     await ShoppingStore.instance.toggle(ShoppingStore.instance.items.first);
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(sent()['tasks'], isEmpty);
   });
 

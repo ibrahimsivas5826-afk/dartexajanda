@@ -12,8 +12,9 @@ Future<bool?> showPlaceTaskEditor(
   int? placeId,
   String? initialTitle,
   String? initialNote,
-}) =>
-    showModalBottomSheet<bool>(
+}) {
+  final messenger = ScaffoldMessenger.of(context);
+  return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -23,9 +24,10 @@ Future<bool?> showPlaceTaskEditor(
         placeId: placeId,
         initialTitle: initialTitle,
         initialNote: initialNote,
-        messenger: ScaffoldMessenger.of(context),
+        messenger: messenger,
       ),
     );
+}
 
 class _PlaceTaskEditor extends StatefulWidget {
   final PlaceTask? existing;

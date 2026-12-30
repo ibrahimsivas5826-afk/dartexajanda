@@ -30,6 +30,7 @@ Future<void> showReminderEditor(
   String? initialTitle,
   String? initialNote,
 }) {
+  final messenger = ScaffoldMessenger.of(context);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -40,7 +41,7 @@ Future<void> showReminderEditor(
       existing: existing,
       initialTitle: initialTitle,
       initialNote: initialNote,
-      messenger: ScaffoldMessenger.of(context),
+      messenger: messenger,
     ),
   );
 }
