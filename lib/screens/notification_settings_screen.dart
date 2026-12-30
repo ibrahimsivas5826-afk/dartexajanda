@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/tr.dart';
-import '../services/calendar_service.dart';
 import '../services/device_service.dart';
 import '../services/notification_service.dart';
 import '../services/reminder_store.dart';
@@ -21,7 +20,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   NotificationHealth? _health;
   bool _summary = false;
   int _summaryMinutes = 480;
-  bool _syncCalendar = false;
 
   @override
   void initState() {
@@ -50,7 +48,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       _health = health;
       _summary = prefs.getBool('summary_enabled') ?? false;
       _summaryMinutes = prefs.getInt('summary_minutes') ?? 480;
-      _syncCalendar = prefs.getBool(CalendarService.prefKey) ?? false;
     });
   }
 
@@ -69,13 +66,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       initialTime: TimeOfDay(hour: _summaryMinutes ~/ 60, minute: _summaryMinutes % 60),
     );
     if (t != null) await _setSummary(minutes: t.hour * 60 + t.minute);
-  }
-
-  Future<void> _setSyncCalendar(bool on) async {
-    if (on && !await CalendarService.requestPermission()) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(CalendarService.prefKey, on);
-    await _load();
   }
 
   Future<void> _fixPermission() async {
@@ -150,13 +140,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     ),
                     onTap: _pickSummaryTime,
                   ),
-                SwitchListTile(
-                  secondary: const Icon(Icons.edit_calendar),
-                  title: Text(tr('sync_cal')),
-                  subtitle: Text(tr('sync_cal_hint')),
-                  value: _syncCalendar,
-                  onChanged: _setSyncCalendar,
-                ),
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(

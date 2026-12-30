@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/tr.dart';
 import '../logic/reminder_logic.dart';
@@ -71,6 +72,13 @@ class _ReminderEditorState extends State<_ReminderEditor> {
   late int _before;
   late bool _alarm;
   bool _saving = false;
+  static bool _lastAlarm = true;
+
+  Future<void> _loadAlarmChoice() async {
+    final prefs = await SharedPreferences.getInstance();
+    _lastAlarm = prefs.getBool('alarm_default') ?? true;
+    if (mounted && _alarm != _lastAlarm) setState(() => _alarm = _lastAlarm);
+  }
 
   @override
   void initState() {
@@ -92,7 +100,9 @@ class _ReminderEditorState extends State<_ReminderEditor> {
     _repeat = e == null ? 'none' : repeatOf(e);
     _before = e == null ? 0 : beforeOf(e);
     if (!beforeOptions.contains(_before)) _before = 0;
-    _alarm = e?['alarm'] == true;
+    // Yeni kayıtta son tercih; ilk kullanımda alarm açık.
+    _alarm = e == null ? _lastAlarm : e['alarm'] == true;
+    if (e == null) _loadAlarmChoice();
   }
 
   @override
@@ -143,6 +153,10 @@ class _ReminderEditorState extends State<_ReminderEditor> {
       ..remove('snooze')
       ..remove('done');
     final key = dayKey(_day);
+    if (e == null) {
+      _lastAlarm = _alarm;
+      await (await SharedPreferences.getInstance()).setBool('alarm_default', _alarm);
+    }
 
     String message;
     SnackBarAction? action;

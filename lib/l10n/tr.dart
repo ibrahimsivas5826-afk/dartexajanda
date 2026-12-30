@@ -122,8 +122,6 @@ const Map<String, List<String>> _t = {
   'summary': ['Sabah özeti', 'Morning summary', 'Morgenübersicht', 'Утренняя сводка'],
   'summary_hint': ['O günün hatırlatıcılarını tek bildirimde gösterir', 'Shows the day\'s reminders in one notification', 'Zeigt die Erinnerungen des Tages zusammen', 'Все напоминания дня в одном уведомлении'],
   'summary_time': ['Özet saati', 'Summary time', 'Uhrzeit der Übersicht', 'Время сводки'],
-  'sync_cal': ['Telefon takvimine de ekle', 'Also add to phone calendar', 'Auch in den Telefonkalender', 'Добавлять в календарь телефона'],
-  'sync_cal_hint': ['Yeni hatırlatıcılar telefonun kendi takviminde de görünür', 'New reminders also appear in the phone calendar', 'Neue Erinnerungen erscheinen auch im Telefonkalender', 'Новые напоминания видны и в календаре телефона'],
 
   // Notlar
   'sec_overdue': ['GECİKEN', 'OVERDUE', 'ÜBERFÄLLIG', 'ПРОСРОЧЕНО'],
@@ -198,10 +196,10 @@ const Map<String, List<String>> _t = {
   'share_app_text': ['DartexAjanda uygulamasını dene: {u}', 'Try DartexAjanda: {u}', 'Probiere DartexAjanda: {u}', 'Попробуйте DartexAjanda: {u}'],
   'full_text': ['Tam metin', 'Full text', 'Volltext', 'Полный текст'],
   'privacy_text': [
-    '• Notlarınız, hatırlatıcılarınız, alınacaklar listeleriniz, şifre kasanız ve galeri dosyalarınız yalnızca cihazınızda saklanır; bize gönderilmez.\n\n• "Telefon takvimine de ekle" açıksa hatırlatıcılar telefonunuzun takvimine de yazılır.\n\n• Reklamlar etkinleştirildiğinde Google AdMob reklam kimliğinizi kullanabilir.\n\n• Yedek dosyasını siz oluşturur ve istediğiniz yere kaydedersiniz; şifrelenmez, güvenli bir yerde saklayın.\n\n• Uygulamayı silerseniz cihazdaki tüm verileriniz de silinir.',
-    '• Your notes, reminders, shopping lists, password vault and gallery files are stored only on your device and are not sent to us.\n\n• If "Also add to phone calendar" is on, reminders are also written to your phone calendar.\n\n• When ads are enabled, Google AdMob may use your advertising ID.\n\n• You create the backup file and choose where to save it; it is not encrypted, so keep it safe.\n\n• Uninstalling the app deletes all data on the device.',
-    '• Notizen, Erinnerungen, Einkaufslisten, Passwörter und Galerie bleiben nur auf Ihrem Gerät und werden nicht an uns gesendet.\n\n• Wenn „Auch in den Telefonkalender“ aktiv ist, werden Erinnerungen dort eingetragen.\n\n• Bei aktivierter Werbung kann Google AdMob Ihre Werbe-ID nutzen.\n\n• Das Backup erstellen und speichern Sie selbst; es ist nicht verschlüsselt.\n\n• Beim Deinstallieren werden alle Daten auf dem Gerät gelöscht.',
-    '• Заметки, напоминания, списки покупок, пароли и файлы галереи хранятся только на вашем устройстве и не отправляются нам.\n\n• Если включено «Добавлять в календарь телефона», напоминания записываются и туда.\n\n• При включённой рекламе Google AdMob может использовать рекламный идентификатор.\n\n• Резервную копию создаёте и сохраняете вы; она не зашифрована.\n\n• При удалении приложения все данные на устройстве удаляются.',
+    '• Notlarınız, hatırlatıcılarınız, alınacaklar listeleriniz, şifre kasanız ve galeri dosyalarınız yalnızca cihazınızda saklanır; bize gönderilmez.\n\n• Reklamlar etkinleştirildiğinde Google AdMob reklam kimliğinizi kullanabilir.\n\n• Yedek dosyasını siz oluşturur ve istediğiniz yere kaydedersiniz; şifrelenmez, güvenli bir yerde saklayın.\n\n• Uygulamayı silerseniz cihazdaki tüm verileriniz de silinir.',
+    '• Your notes, reminders, shopping lists, password vault and gallery files are stored only on your device and are not sent to us.\n\n• When ads are enabled, Google AdMob may use your advertising ID.\n\n• You create the backup file and choose where to save it; it is not encrypted, so keep it safe.\n\n• Uninstalling the app deletes all data on the device.',
+    '• Notizen, Erinnerungen, Einkaufslisten, Passwörter und Galerie bleiben nur auf Ihrem Gerät und werden nicht an uns gesendet.\n\n• Bei aktivierter Werbung kann Google AdMob Ihre Werbe-ID nutzen.\n\n• Das Backup erstellen und speichern Sie selbst; es ist nicht verschlüsselt.\n\n• Beim Deinstallieren werden alle Daten auf dem Gerät gelöscht.',
+    '• Заметки, напоминания, списки покупок, пароли и файлы галереи хранятся только на вашем устройстве и не отправляются нам.\n\n• При включённой рекламе Google AdMob может использовать рекламный идентификатор.\n\n• Резервную копию создаёте и сохраняете вы; она не зашифрована.\n\n• При удалении приложения все данные на устройстве удаляются.',
   ],
   'version': ['Sürüm: {v}', 'Version: {v}', 'Version: {v}', 'Версия: {v}'],
   'developer': ['Geliştirici: Halil İbrahim Şimşek', 'Developer: Halil İbrahim Şimşek', 'Entwickler: Halil İbrahim Şimşek', 'Разработчик: Halil İbrahim Şimşek'],

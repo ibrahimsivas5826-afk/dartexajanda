@@ -93,7 +93,6 @@ class ReminderStore extends ChangeNotifier {
     }
     r.remove('calendarEventId');
     r.remove('calendarId');
-    r.addAll(await CalendarService.addFor(key, r));
     await _mutate((ev) {
       _remove(ev, id);
       (ev[key] ??= []).add(r);
@@ -123,6 +122,28 @@ class ReminderStore extends ChangeNotifier {
       if (done) days.add(day);
       days.sort();
       r['doneDates'] = days.length > 60 ? days.sublist(days.length - 60) : days;
+    });
+  }
+
+  /// Eski sürümlerin telefon takvimine yazdığı kayıtları kaldırır.
+  Future<void> cleanPhoneCalendar() async {
+    final linked = [
+      for (final r in events.values.expand((l) => l))
+        if (r['calendarEventId'] != null) Map<String, dynamic>.of(r),
+    ];
+    final cleaned = <int>{};
+    for (final r in linked) {
+      if (r['id'] is int && await CalendarService.removeFor(r)) cleaned.add(r['id'] as int);
+    }
+    if (cleaned.isEmpty) return;
+    await _mutate((ev) {
+      for (final r in ev.values.expand((l) => l)) {
+        if (cleaned.contains(r['id'])) {
+          r
+            ..remove('calendarEventId')
+            ..remove('calendarId');
+        }
+      }
     });
   }
 

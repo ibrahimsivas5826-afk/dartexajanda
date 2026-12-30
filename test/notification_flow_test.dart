@@ -82,4 +82,34 @@ void main() {
     await store.load();
     expect(store.events, isEmpty);
   });
+
+  test('eski takvim kayitlari silinir, baskasinin etkinligine dokunulmaz', () async {
+    fake.calendar.addAll({'51': 'eski', '52': 'Annemin randevusu'});
+    SharedPreferences.setMockInitialValues({
+      'calendar_events': jsonEncode({
+        tomorrow: [
+          {'id': 1, 'title': 'eski', 'time': '10:00', 'calendarEventId': '51'},
+          {'id': 2, 'title': 'başka', 'time': '11:00', 'calendarEventId': '52'},
+        ],
+      }),
+    });
+    await store.load();
+    fake.calendarAllowed = false;
+    await store.cleanPhoneCalendar();
+    expect(fake.calendar.length, 2); // izin yoksa bağlantı durur
+    expect(store.find(1)!.$2['calendarEventId'], '51');
+
+    fake.calendarAllowed = true;
+    await store.cleanPhoneCalendar();
+    expect(fake.calendar.keys, ['52']);
+    expect(store.find(1)!.$2.containsKey('calendarEventId'), isFalse);
+    expect(fake.scheduled.length, 2); // kendi bildirimlerimiz kurulu
+  });
+
+  test('alarm secilince alarm kanali ve susmayan ses kullanilir', () async {
+    await store.save(tomorrow, {'id': 3, 'title': 'kalk', 'time': '07:00', 'alarm': true});
+    final p = fake.scheduled.values.single['platformSpecifics'] as Map;
+    expect(p['channelId'], 'datex_alarm_v1');
+    expect(p['additionalFlags'], [4]);
+  });
 }

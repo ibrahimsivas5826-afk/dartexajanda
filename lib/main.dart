@@ -6,7 +6,6 @@ import 'package:local_auth/local_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'services/notification_service.dart';
-import 'services/calendar_service.dart';
 import 'services/reminder_store.dart';
 import 'services/shopping_store.dart';
 import 'l10n/app_localizations.dart';
@@ -33,10 +32,11 @@ Future<void> _prepare() async {
     await prefs.remove('chat_history');
     await ReminderStore.instance.load();
     await ShoppingStore.instance.load();
-    await CalendarService.migrate(ReminderStore.instance.events);
+    await prefs.remove('sync_system_calendar');
     ReminderStore.instance.listenToBackground();
     await NotificationService().init();
     unawaited(NotificationService().syncAll(ReminderStore.instance.events));
+    unawaited(ReminderStore.instance.cleanPhoneCalendar());
   } catch (e) {
     debugPrint('Açılış hazırlığı hatası: $e');
   }

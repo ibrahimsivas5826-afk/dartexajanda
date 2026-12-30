@@ -3,7 +3,7 @@
 /// verilmezse reklamlar KAPALI kalır ve kullanıcıya "Test Reklamı" gösterilmez.
 class AppConfig {
   static const String appName = 'DartexAjanda';
-  static const String appVersion = '1.1.0';
+  static const String appVersion = '1.1.1';
 
   // Google'ın herkese açık deneme kimlikleri (gerçek reklam DEĞİL).
   static const String _testBanner = 'ca-app-pub-3940256099942544/6300978111';
