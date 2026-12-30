@@ -232,7 +232,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
             ]),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
-              value: _repeat,
+              initialValue: _repeat,
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: tr('repeat'),
@@ -247,7 +247,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<int>(
-              value: _before,
+              initialValue: _before,
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: tr('before'),

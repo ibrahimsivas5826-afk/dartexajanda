@@ -45,20 +45,21 @@ class CalendarService {
         .id;
   }
 
-  static RecurrenceRule? _rule(String repeat) {
+  static RecurrenceRule? _rule(String repeat, DateTime start) {
     switch (repeat) {
       case 'daily':
-        return RecurrenceRule(frequency: Frequency.daily);
+        return RecurrenceRule(RecurrenceFrequency.Daily);
       case 'weekdays':
-        return RecurrenceRule(frequency: Frequency.weekly, byWeekDays: [
-          for (var d = 1; d <= 5; d++) ByWeekDayEntry(d),
-        ]);
+        return RecurrenceRule(RecurrenceFrequency.Weekly,
+            daysOfWeek: DayOfWeek.values.sublist(0, 5));
       case 'weekly':
-        return RecurrenceRule(frequency: Frequency.weekly);
+        return RecurrenceRule(RecurrenceFrequency.Weekly,
+            daysOfWeek: [DayOfWeek.values[start.weekday - 1]]);
       case 'monthly':
-        return RecurrenceRule(frequency: Frequency.monthly);
+        return RecurrenceRule(RecurrenceFrequency.Monthly, dayOfMonth: start.day);
       case 'yearly':
-        return RecurrenceRule(frequency: Frequency.yearly);
+        return RecurrenceRule(RecurrenceFrequency.Yearly,
+            dayOfMonth: start.day, monthOfYear: MonthOfYear.values[start.month - 1]);
       default:
         return null;
     }
@@ -82,7 +83,7 @@ class CalendarService {
         description: (r['note'] ?? AppConfig.appName).toString(),
         start: TZDateTime.from(start, local),
         end: TZDateTime.from(start.add(const Duration(hours: 1)), local),
-        recurrenceRule: _rule(logic.repeatOf(r)),
+        recurrenceRule: _rule(logic.repeatOf(r), start),
         // Telefonun takvimi ayrıca çalmasın; bildirimi biz veriyoruz.
         reminders: [],
       ));

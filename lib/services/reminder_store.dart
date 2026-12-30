@@ -59,7 +59,9 @@ class ReminderStore extends ChangeNotifier {
       notifyListeners();
       await NotificationService().syncAll(ev);
     });
-    _queue = run.catchError((Object e) => debugPrint('Kayıt hatası: $e'));
+    _queue = run.catchError((Object e) {
+      debugPrint('Kayıt hatası: $e');
+    });
     return run;
   }
 
