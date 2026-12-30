@@ -66,7 +66,7 @@ Widget _app(Widget home, String lang, {bool dark = false}) => RepaintBoundary(
 Future<void> _save(WidgetTester t, String name) async {
   await t.runAsync(() async {
     final b = _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final img = await b.toImage(pixelRatio: 1.5);
+    final img = await b.toImage(pixelRatio: 1);
     final data = await img.toByteData(format: ui.ImageByteFormat.png);
     File('build/ekranlar/$name.png')
       ..createSync(recursive: true)
