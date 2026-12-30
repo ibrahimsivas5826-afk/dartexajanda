@@ -3,7 +3,7 @@
 /// verilmezse reklamlar KAPALI kalır ve kullanıcıya "Test Reklamı" gösterilmez.
 class AppConfig {
   static const String appName = 'DartexAjanda';
-  static const String appVersion = '1.1.1';
+  static const String appVersion = '1.2.0';
 
   // Google'ın herkese açık deneme kimlikleri (gerçek reklam DEĞİL).
   static const String _testBanner = 'ca-app-pub-3940256099942544/6300978111';
@@ -28,4 +28,12 @@ class AppConfig {
       'https://play.google.com/store/apps/details?id=com.simsek.datex';
   static const String privacyUrl =
       'https://ibrahimsivas5826-afk.github.io/dartexajanda/';
+
+  /// Harita karoları. Sunucu değişirse derlemede MAP_TILE_URL ile verilebilir.
+  static const String mapTileUrl = String.fromEnvironment('MAP_TILE_URL',
+      defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+
+  /// OpenStreetMap, istek yapan uygulamanın kendini tanıtmasını şart koşar.
+  static const String mapUserAgent =
+      'DartexAjanda/$appVersion (+$privacyUrl; $feedbackEmail)';
 }

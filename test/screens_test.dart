@@ -9,13 +9,17 @@ import 'package:datex/screens/all_notes_screen.dart';
 import 'package:datex/screens/calendar_screen.dart';
 import 'package:datex/screens/home_screen.dart';
 import 'package:datex/screens/notification_settings_screen.dart';
+import 'package:datex/screens/place_edit_screen.dart';
+import 'package:datex/screens/places_screen.dart';
 import 'package:datex/screens/shopping_screen.dart';
+import 'package:datex/services/place_store.dart';
 import 'package:datex/services/reminder_store.dart';
 import 'package:datex/services/shopping_store.dart';
 import 'package:datex/widgets/reminder_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,6 +27,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_plugins.dart';
 
 final _shot = GlobalKey();
+
+/// Testte internete çıkmayan boş harita.
+class _NoTiles extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      MemoryImage(TileProvider.transparentImage);
+}
 
 Future<void> _loadFonts() async {
   final root = Platform.environment['FLUTTER_ROOT'];
@@ -76,6 +87,7 @@ Future<void> _save(WidgetTester t, String name) async {
 
 void main() {
   setUpAll(_loadFonts);
+  PlaceEditScreen.tiles = _NoTiles.new;
 
   setUp(() => FakePlugins().install());
 
@@ -107,9 +119,19 @@ void main() {
           {'id': 2, 'name': 'Eczane', 'items': []},
         ],
       }),
+      'places': jsonEncode([
+        {'id': 51, 'name': 'Ev', 'icon': 'home', 'lat': 41.01, 'lng': 28.97, 'r': 150, 'on': true},
+        {'id': 52, 'name': 'Market', 'icon': 'market', 'lat': 41.02, 'lng': 28.98, 'r': 250, 'on': false},
+      ]),
+      'place_tasks': jsonEncode([
+        {'id': 61, 'place': 51, 'title': 'Çöpü çıkar', 'when': 'enter', 'once': false, 'alarm': true},
+        {'id': 62, 'place': 51, 'title': 'Faturayı öde', 'note': 'Çekmecede', 'when': 'exit', 'once': true, 'fired': 5},
+        {'id': 63, 'place': 52, 'title': 'Alışveriş', 'when': 'enter', 'once': false, 'list': 1},
+      ]),
     });
     await ReminderStore.instance.load();
     await ShoppingStore.instance.load();
+    await PlaceStore.instance.load();
   }
 
   final screens = <String, Widget>{
@@ -117,6 +139,8 @@ void main() {
     'notlar': const AllNotesScreen(),
     'alinacaklar': const ShoppingScreen(),
     'bildirim': const NotificationSettingsScreen(),
+    'yerler': const PlacesScreen(),
+    'alan': const PlaceEditScreen(),
   };
 
   // Dar telefon + büyük yazı: taşma olursa test hata verir.
@@ -197,5 +221,51 @@ void main() {
     await store.load(); // diskten aynı gelmeli
     expect(store.items.first['name'], 'Domates');
     await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('haritadan alan olustur ve gorev ekle', (t) async {
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await seed('tr');
+    await t.pumpWidget(_app(const PlacesScreen(), 'tr'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Alan ekle'));
+    await t.pumpAndSettle();
+    // Konum bulundu: iğne oraya gitti, ad kendiliğinden geldi (Ev ve Market var, sıradaki İş).
+    expect(find.widgetWithText(TextField, 'İş'), findsOneWidget);
+    await t.drag(find.byType(Slider), const Offset(60, 0));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Kaydet'));
+    await t.pumpAndSettle();
+    final p = PlaceStore.instance.places.last;
+    expect(p['name'], 'İş');
+    expect(p['lat'], closeTo(41.0151, 0.0001));
+    expect(p['r'] as double, greaterThan(150));
+
+    // Kaydedince hemen görev penceresi açılır.
+    expect(find.text('Girince'), findsWidgets);
+    await _save(t, 'yer_gorev');
+    await t.enterText(find.byType(TextField).first, 'Çayı demle');
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Kaydet'));
+    await t.tap(find.text('Kaydet'));
+    await t.pumpAndSettle();
+    expect(PlaceStore.instance.tasks.last['title'], 'Çayı demle');
+    expect(PlaceStore.instance.tasks.last['place'], p['id']);
+  });
+
+  testWidgets('kucuk ekranda alan ve gorev penceresi tasmaz', (t) async {
+    t.view.physicalSize = const Size(320, 568);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    await seed('de');
+    await t.pumpWidget(_app(PlacesScreen(newTaskTitle: 'Test', newTaskNote: ''), 'de'));
+    await t.pumpAndSettle();
+    expect(find.text('Test'), findsWidgets);
+    await t.pumpWidget(_app(PlaceEditScreen(existing: PlaceStore.instance.places.first), 'de'));
+    await t.pumpAndSettle();
   });
 }

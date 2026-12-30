@@ -6,6 +6,7 @@ import '../services/notification_service.dart';
 import '../services/reminder_store.dart';
 import '../widgets/reminder_editor.dart';
 import '../widgets/reminder_tile.dart';
+import 'places_screen.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -82,6 +83,12 @@ class _CalendarScreenState extends State<CalendarScreen> with WidgetsBindingObse
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         centerTitle: true,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.place),
+            tooltip: tr('pl_title'),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => const PlacesScreen())),
+          ),
           IconButton(
             icon: const Icon(Icons.today),
             tooltip: tr('today'),

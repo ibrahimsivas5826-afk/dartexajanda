@@ -6,10 +6,13 @@ import 'calendar_screen.dart';
 import 'all_notes_screen.dart';
 import 'vault_screen.dart';
 import 'gallery_screen.dart';
+import 'places_screen.dart';
 import 'shopping_screen.dart';
 import 'settings_screen.dart';
 import '../services/admob_service.dart';
+import '../services/device_service.dart';
 import '../services/notification_service.dart';
+import '../services/place_store.dart';
 import '../services/reminder_store.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../config/app_config.dart';
@@ -38,6 +41,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     NotificationService().openDay.addListener(_showCalendar);
+    DeviceService.listen(
+      placesChanged: PlaceStore.instance.refresh,
+      openPlaces: _openPlacesIfAsked,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openPlacesIfAsked());
     if (AppConfig.adsEnabled) {
       _showAdWithDelay();
       _loadBanner();
@@ -52,10 +60,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() => _currentIndex = 0);
   }
 
+  /// Alan bildirimine dokununca yerler ekranı açılır.
+  Future<void> _openPlacesIfAsked() async {
+    if (!await DeviceService.placeOpened() || !mounted) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const PlacesScreen()));
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Uygulama arkadayken bildirimden yapılan değişiklikleri göster.
-    if (state == AppLifecycleState.resumed) ReminderStore.instance.load();
+    if (state == AppLifecycleState.resumed) {
+      ReminderStore.instance.load();
+      PlaceStore.instance.refresh();
+    }
   }
 
   Future<void> _showAdWithDelay() async {

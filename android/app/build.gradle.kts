@@ -46,6 +46,14 @@ android {
         versionName = flutter.versionName
         multiDexEnabled = true
 
+        // Deneme sürümü ayrı bir uygulama olarak kurulur; Play'deki sürümün ve verilerinin yanına gelir.
+        val trial = System.getenv("DENEME") == "1"
+        if (trial) {
+            applicationIdSuffix = ".deneme"
+            versionNameSuffix = "-deneme"
+        }
+        manifestPlaceholders["appLabel"] = if (trial) "Ajanda Deneme" else "DartexAjanda"
+
         // AdMob uygulama kimliği: derleme sırasında ADMOB_APP_ID verilmezse Google'ın deneme kimliği kullanılır
         // (reklamlar zaten kapalı kalır; gerçek kimlik verilince açılır).
         manifestPlaceholders["admobAppId"] =
@@ -72,6 +80,8 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.3")
+    implementation("androidx.core:core:1.13.1")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 }
 
 configurations.all {

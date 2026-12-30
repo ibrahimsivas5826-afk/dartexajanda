@@ -15,6 +15,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write # deneme APK'sını yalnızca depo sahibinin gördüğü taslağa eklemek için
     env:
       # Yükleme anahtarının (upload) parmak izi - Play Console'daki ile aynı olmalı
       EXPECTED_SHA256: "01:A0:28:99:22:2E:7B:5E:23:2D:61:B2:7A:38:C6:06:CE:7C:AB:48:4D:51:93:72:A1:9C:2F:9E:8F:E8:6B:C5"
@@ -36,7 +38,6 @@ jobs:
           cache: true
 
       - name: Imza dosyalarını hazırla
-        if: github.ref == 'refs/heads/main'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -73,9 +74,33 @@ jobs:
       - name: Ekranları kayda yaz (yalnızca geliştirme)
         if: github.ref == 'refs/heads/gelistirme'
         run: |
-          for f in ana_ekran takvim_tr notlar_tr bildirim_tr hatirlatici alinacaklar_ru bildirim_de takvim_ru; do
+          for f in ana_ekran takvim_tr notlar_tr bildirim_tr hatirlatici yerler_tr alan_tr yer_gorev yerler_de alan_ru; do
             echo "@@BAS $f"; base64 -w 2000 "build/ekranlar/$f.png"; echo "@@SON"
           done
+
+      # Deneme sürümü: ayrı uygulama olarak kurulur (com.simsek.datex.deneme), Play'e yüklenmez.
+      - name: Deneme APK derle
+        if: github.ref == 'refs/heads/gelistirme'
+        env:
+          DENEME: "1"
+        run: |
+          flutter build apk --release --target-platform android-arm64
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package|application-label:|uses-permission.*LOCATION"
+          FP=$("$BT/apksigner" verify --print-certs "$APK" | grep -m1 "SHA-256 digest" | sed 's/.*: //')
+          WANT=$(echo "$EXPECTED_SHA256" | tr -d ':' | tr 'A-F' 'a-f')
+          if [ "$FP" != "$WANT" ]; then echo "HATA: Yanlış imza anahtarı!"; exit 1; fi
+          echo "✅ İmza doğru."
+
+      - name: Deneme APK taslağa koy (herkese açık değil)
+        if: github.ref == 'refs/heads/gelistirme'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+/-/')
+          cp build/app/outputs/flutter-apk/app-release.apk "Ajanda-Deneme-$V.apk"
+          gh release create "deneme-$V-${{ github.run_number }}" "Ajanda-Deneme-$V.apk" --draft --title "Deneme $V" --notes "Yalnızca deneme"
 
       - name: AAB derle
         if: github.ref == 'refs/heads/main'

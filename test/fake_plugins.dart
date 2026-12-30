@@ -11,6 +11,11 @@ class FakePlugins {
   final Map<String, String> calendar = {};
   bool calendarAllowed = true;
 
+  /// Telefona verilen son alan kaydı ve telefondan gelecek olaylar.
+  String? placeConfig;
+  String? placeEvents;
+  (double, double)? location = (41.0151, 28.9795);
+
   void install() {
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     m.setMockMethodCallHandler(
@@ -73,6 +78,19 @@ class FakePlugins {
           return false;
         case 'timeZone':
           return 'Europe/Istanbul';
+        case 'placeSync':
+          placeConfig = (call.arguments as Map)['config'] as String;
+          return 'ok';
+        case 'placeEvents':
+          final e = placeEvents;
+          placeEvents = null;
+          return e;
+        case 'placeStatus':
+          return {'fine': true, 'background': true, 'service': true};
+        case 'currentLocation':
+          return location == null ? null : [location!.$1, location!.$2];
+        case 'placeOpened':
+          return false;
       }
       return null;
     });

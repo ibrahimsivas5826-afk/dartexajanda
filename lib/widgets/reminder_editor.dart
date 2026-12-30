@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/tr.dart';
 import '../logic/reminder_logic.dart';
+import '../screens/places_screen.dart';
 import '../services/notification_service.dart';
 import '../services/reminder_store.dart';
 
@@ -134,6 +135,16 @@ class _ReminderEditorState extends State<_ReminderEditor> {
     if (t != null && mounted) setState(() => _time = t);
   }
 
+  /// Yazılanlar kaybolmadan yere göre hatırlatmaya geçer.
+  void _usePlace() {
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+      builder: (_) => PlacesScreen(
+        newTaskTitle: _title.text.trim(),
+        newTaskNote: _note.text.trim(),
+      ),
+    ));
+  }
+
   Future<void> _save() async {
     final title = _title.text.trim();
     if (title.isEmpty || _saving) return;
@@ -244,7 +255,16 @@ class _ReminderEditorState extends State<_ReminderEditor> {
                 ),
               ),
             ]),
-            const SizedBox(height: 14),
+            if (widget.existing == null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: _usePlace,
+                  icon: const Icon(Icons.place_outlined),
+                  label: Text(tr('pl_use_place')),
+                ),
+              ),
+            const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: _repeat,
               isExpanded: true,

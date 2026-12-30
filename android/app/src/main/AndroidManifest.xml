@@ -15,6 +15,12 @@
     <!-- Yalnızca eski sürümlerin takvime yazdığı kayıtları silmek için; yeni izin istenmez -->
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Yere göre hatırlatma: seçilen alana girince/çıkınca bildirim (uygulama kapalıyken de) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <!-- Reklamları kaldır (uygulama içi satın alma) -->
     <uses-permission android:name="com.android.vending.BILLING" />
 
@@ -22,7 +28,7 @@
          bilerek KALDIRILDI: yedekleme paylaşma ekranıyla, fotoğraf çekme sistem kamerasıyla yapılır. -->
 
     <application
-        android:label="DartexAjanda"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
@@ -67,6 +73,15 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Yere göre hatırlatma -->
+        <receiver android:name=".PlaceReceiver" android:exported="false" />
+        <receiver android:name=".PlaceBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 

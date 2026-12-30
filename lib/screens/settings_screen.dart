@@ -14,10 +14,12 @@ import '../main.dart';
 import '../config/app_config.dart';
 import '../services/backup_service.dart';
 import '../services/notification_service.dart';
+import '../services/place_store.dart';
 import '../services/reminder_store.dart';
 import '../services/shopping_store.dart';
 import '../l10n/tr.dart';
 import 'notification_settings_screen.dart';
+import 'places_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   final Function(bool) onThemeChanged;
@@ -299,6 +301,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await NotificationService().ensurePermission();
       await ReminderStore.instance.forgetCalendarLinks();
       await ShoppingStore.instance.load();
+      await PlaceStore.instance.load();
+      await PlaceStore.instance.sync(force: true);
       _showSnackBar(tr('restore_ok'));
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) DatexApp.restartApp(context);
@@ -527,6 +531,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _buildTile(Icons.notifications_active, tr('notif_settings'), primaryColor,
                       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                           builder: (_) => const NotificationSettingsScreen()))),
+                  _buildDivider(),
+                  _buildTile(Icons.place, tr('pl_title'), Colors.teal,
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => const PlacesScreen()))),
                 ]),
                 _buildHeader(l10n?.backup ?? "YEDEKLEME"),
                 _buildCard([
