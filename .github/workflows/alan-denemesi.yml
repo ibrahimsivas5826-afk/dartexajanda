@@ -26,6 +26,8 @@ jobs:
           export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$B:$PATH
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0 >/dev/null
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
           df -h / | tail -1; which emulator; emulator -version | head -1; emulator -list-avds; ls -la /dev/kvm
           nohup emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
