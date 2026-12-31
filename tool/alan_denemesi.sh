@@ -26,16 +26,18 @@ fix "$AWAY_LL" 5
 adb shell am start -W -n $P/com.simsek.datex.MainActivity | grep -E "Status|TotalTime"
 fix "$AWAY_LL" 15
 echo "== acilis sonrasi"; state; adb logcat -d | grep -iE "DartexYer|FATAL|AndroidRuntime" | tail -20
+adb shell am start-foreground-service -n $P/com.simsek.datex.DebugGps
+sleep 3
 adb exec-out screencap -p > acilis.png
 if notes | grep -q "COPU\|ANAHTAR"; then echo "HATA: uzaktayken caldi"; exit 1; fi
-adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 1
-echo "surec: $(adb shell pidof $P || echo kapali)"
+adb shell input keyevent HOME; sleep 3; M=$(adb shell pidof $P); [ -n "$M" ] && adb shell run-as $P kill -9 $M; sleep 2
+echo "ana surec: $(adb shell pidof $P || echo kapali)"; adb shell ps -A | grep $P
 gms(){ adb shell dumpsys activity service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService 2>/dev/null | grep -iE -A25 "geofenc" | cut -c1-200 | head -${1:-60}; }
-open_app(){ adb shell am force-stop $P; sleep 2; adb shell am start -n $P/com.simsek.datex.MainActivity >/dev/null; }
+open_app(){ adb shell am force-stop $P; sleep 2; adb shell am start -n $P/com.simsek.datex.MainActivity >/dev/null; sleep 5; adb shell am start-foreground-service -n $P/com.simsek.datex.DebugGps >/dev/null; }
 R=0
 echo "== 1) arka planda, uygulama acilmadan eve gelis"
 if waitfor "COPU CIKAR" 300 "$HOME_LL"; then echo "ARKA PLAN GIRIS: TAMAM"; else
-  echo "ARKA PLAN GIRIS: gelmedi"; gms 80; adb shell dumpsys location | grep -iE "last location|gps provider" -A3 | head -20
+  echo "ARKA PLAN GIRIS: gelmedi"; adb shell dumpsys location | grep -iE "last location|gps provider" -A3 | head -20
   echo "== 1b) evdeyken uygulama acilinca kacan varis yakalaniyor mu"
   fix "$HOME_LL" 5; open_app; waitfor "COPU CIKAR" 120 "$HOME_LL" && echo "YAKALAMA GIRIS: TAMAM" || R=1
 fi
