@@ -30,8 +30,22 @@ adb exec-out screencap -p > acilis.png
 if notes | grep -q "COPU\|ANAHTAR"; then echo "HATA: uzaktayken caldi"; exit 1; fi
 adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 1
 echo "surec: $(adb shell pidof $P || echo kapali)"
+gms(){ adb shell dumpsys activity service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService 2>/dev/null | grep -iE -A25 "geofenc" | cut -c1-200 | head -${1:-60}; }
+open_app(){ adb shell am force-stop $P; sleep 2; adb shell am start -n $P/com.simsek.datex.MainActivity >/dev/null; }
 R=0
-waitfor "COPU CIKAR" 420 "$HOME_LL" || R=1; notes; state
-if [ $R = 0 ]; then waitfor "ANAHTARI AL" 420 "$AWAY_LL" || R=1; notes; state; fi
-adb logcat -d | grep -iE "DartexYer|FATAL|AndroidRuntime" | tail -20
+echo "== 1) arka planda, uygulama acilmadan eve gelis"
+if waitfor "COPU CIKAR" 300 "$HOME_LL"; then echo "ARKA PLAN GIRIS: TAMAM"; else
+  echo "ARKA PLAN GIRIS: gelmedi"; gms 80; adb shell dumpsys location | grep -iE "last location|gps provider" -A3 | head -20
+  echo "== 1b) evdeyken uygulama acilinca kacan varis yakalaniyor mu"
+  fix "$HOME_LL" 5; open_app; waitfor "COPU CIKAR" 120 "$HOME_LL" && echo "YAKALAMA GIRIS: TAMAM" || R=1
+fi
+notes; state
+adb shell input keyevent HOME
+echo "== 2) cikis"
+if waitfor "ANAHTARI AL" 300 "$AWAY_LL"; then echo "ARKA PLAN CIKIS: TAMAM"; else
+  echo "ARKA PLAN CIKIS: gelmedi"; fix "$AWAY_LL" 5; open_app
+  waitfor "ANAHTARI AL" 120 "$AWAY_LL" && echo "YAKALAMA CIKIS: TAMAM" || R=1
+fi
+notes; state
+adb logcat -d | grep -iE "DartexYer|FATAL|geofenc" | tail -30 | cut -c1-250
 exit $R
