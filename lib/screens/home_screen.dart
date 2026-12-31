@@ -73,6 +73,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       ReminderStore.instance.load();
       PlaceStore.instance.refresh();
+      DeviceService.placeCheck();
     }
   }
 

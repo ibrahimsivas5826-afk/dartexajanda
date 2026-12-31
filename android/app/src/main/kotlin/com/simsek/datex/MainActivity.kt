@@ -63,6 +63,10 @@ class MainActivity : FlutterFragmentActivity() {
                         call.argument<Boolean>("force") ?: false
                     ) { result.success(it) }
                     "placeEvents" -> result.success(PlaceEngine.takeEvents(applicationContext))
+                    "placeCheck" -> {
+                        PlaceEngine.check(applicationContext)
+                        result.success(null)
+                    }
                     "placeStatus" -> result.success(PlaceEngine.status(applicationContext))
                     "placeCancel" -> {
                         PlaceEngine.cancelTask(applicationContext, call.argument<Int>("id") ?: 0)

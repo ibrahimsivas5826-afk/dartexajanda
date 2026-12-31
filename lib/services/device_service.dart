@@ -34,6 +34,7 @@ class DeviceService {
   static Future<String?> placeSync(String config, {bool force = false}) =>
       _call<String>('placeSync', {'config': config, 'force': force});
   static Future<String?> placeEvents() => _call<String>('placeEvents');
+  static Future<void> placeCheck() => _call<void>('placeCheck');
   static Future<void> placeCancel(int id) => _call<void>('placeCancel', {'id': id});
 
   static Future<PlaceStatus> placeStatus() async {

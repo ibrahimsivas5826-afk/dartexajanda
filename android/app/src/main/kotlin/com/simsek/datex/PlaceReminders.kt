@@ -153,7 +153,7 @@ object PlaceEngine {
                 .addOnSuccessListener {
                     p.edit().putString("registered", now.toString()).apply()
                     cancelRetry(c)
-                    baseline(c)
+                    check(c)
                     done("ok")
                 }
                 .addOnFailureListener {
@@ -167,30 +167,31 @@ object PlaceEngine {
         }
     }
 
-    /** Yeni alan için "şu an içinde miyim?" sorusunu, yalnızca cevap kesinse, hemen yanıtlar. */
-    private fun baseline(c: Context) {
-        val unknown = list(config(c), "places").filter { !prefs(c).contains("s_${it.getLong("id")}") }
-        if (unknown.isEmpty()) return
-        current(c) { loc ->
+    /**
+     * Şu anki konuma bakarak alanların durumunu, yalnızca cevap kesinse, günceller.
+     * Yeni alan için başlangıç durumunu belirler; telefonun kaçırdığı bir varışı da yakalar.
+     */
+    fun check(c: Context) {
+        val places = list(config(c), "places")
+        if (places.isEmpty() || registered(c).length() == 0) return
+        current(c, fresh = true) { loc ->
             if (loc == null) return@current
-            val edit = prefs(c).edit()
-            for (x in unknown) {
-                val key = "s_${x.getLong("id")}"
-                if (prefs(c).contains(key)) continue
+            for (x in places) {
                 val d = FloatArray(1)
                 Location.distanceBetween(
                     loc.latitude, loc.longitude, x.getDouble("lat"), x.getDouble("lng"), d
                 )
                 val r = x.getDouble("r")
-                if (d[0] + loc.accuracy < r) edit.putString(key, "enter")
-                else if (d[0] - loc.accuracy > r) edit.putString(key, "exit")
+                val id = x.getLong("id").toString()
+                if (d[0] + loc.accuracy < r) moved(c, id, "enter")
+                else if (d[0] - loc.accuracy > r) moved(c, id, "exit")
             }
-            edit.apply()
         }
     }
 
+    /** [fresh]: eski bir konumla yetinme (yanlış alarm olmasın). */
     @SuppressLint("MissingPermission")
-    fun current(c: Context, done: (Location?) -> Unit) {
+    fun current(c: Context, fresh: Boolean = false, done: (Location?) -> Unit) {
         if (!hasFine(c)) {
             done(null)
             return
@@ -200,7 +201,7 @@ object PlaceEngine {
             client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
                 .addOnCompleteListener { t ->
                     val loc = if (t.isSuccessful) t.result else null
-                    if (loc != null) done(loc)
+                    if (loc != null || fresh) done(loc)
                     else client.lastLocation.addOnCompleteListener { l ->
                         done(if (l.isSuccessful) l.result else null)
                     }
