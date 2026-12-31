@@ -48,9 +48,10 @@ sh('shell',f"run-as {P} mkdir -p shared_prefs; cat /data/local/tmp/F.xml | run-a
 fix(HOME)
 sh('shell','am','start','-W','-n',f'{P}/.MainActivity',t=90)
 wait('PIN',90); shot('pin')
-e=[x for x in nodes() if x.get('class')=='android.widget.EditText']
-for x in e[:2]:
-    b=list(map(int,re.findall(r'\d+',x.get('bounds')))); sh('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2)); time.sleep(1.5); sh('shell','input','text','1234'); time.sleep(1)
+for i in range(2):
+    e=[x for x in nodes() if x.get('class')=='android.widget.EditText']
+    b=list(map(int,re.findall(r'\d+',e[i].get('bounds')))); sh('shell','input','tap',str((b[0]+b[2])//2),str(b[1]+60)); time.sleep(3); sh('shell','input','text','1234'); time.sleep(2)
+shot('pin2')
 tap('^Save|\\| Save'); time.sleep(4); shot('ana')
 wait('Remind me at a place'); fix(HOME)
 start('a'); time.sleep(2)
