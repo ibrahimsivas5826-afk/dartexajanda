@@ -9,7 +9,7 @@ on:
         default: ""
   push:
     branches: [main, gelistirme]
-    paths-ignore: ['docs/**', 'README.md']
+    paths-ignore: ['docs/**', 'README.md', 'tool/**', '.github/workflows/tanitim-videosu.yml', '.github/workflows/alan-denemesi.yml']
 
 jobs:
   build:

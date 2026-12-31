@@ -1,0 +1,45 @@
+name: Tanitim videosu (sanal telefon)
+on:
+  push:
+    branches: [gelistirme]
+    paths: ['.github/workflows/tanitim-videosu.yml', 'tool/video_cek.py']
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "17" }
+      - name: Yer aç (yalnızca bu geçici derleme makinesinde)
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: "3.38.x", cache: true }
+      - name: Derle
+        run: flutter pub get && flutter build apk --debug --target-platform android-x64
+      - name: Sanal telefonda dene
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          B=$ANDROID_HOME/cmdline-tools/latest/bin
+          export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$B:$PATH
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0 >/dev/null
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
+          df -h / | tail -1; which emulator; emulator -version | head -1; emulator -list-avds; ls -la /dev/kvm
+          nohup emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
+          sleep 25; cat emu.log; adb devices
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.log; adb devices; exit 1; }
+          sleep 20
+          python3 tool/video_cek.py build/app/outputs/flutter-apk/app-debug.apk
+      - name: Kaydı taslağa koy (herkese açık değil)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -qr video.zip video
+          gh release create "video-${{ github.run_number }}" video.zip --draft --title "Tanitim videosu" --notes "Taslak"
