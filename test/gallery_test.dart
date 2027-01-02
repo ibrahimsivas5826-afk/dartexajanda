@@ -77,11 +77,12 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Albümü sil'));
     await t.pumpAndSettle();
-    await t.runAsync(() async {
-      await t.tap(find.text('Dosyalarla birlikte sil'));
+    await t.tap(find.text('Dosyalarla birlikte sil'));
+    // Dosya islemleri gercek zamanda biter; her adim icin bir pump gerekir.
+    for (var i = 0; i < 20; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await t.pump();
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
+    }
     await t.pumpAndSettle();
     expect((await saved()).keys, ['Genel', 'Boş']);
     expect(a.existsSync() || b.existsSync(), false);
