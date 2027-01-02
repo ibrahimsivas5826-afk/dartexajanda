@@ -123,6 +123,18 @@ const Map<String, List<String>> _t = {
   'summary_hint': ['O günün hatırlatıcılarını tek bildirimde gösterir', 'Shows the day\'s reminders in one notification', 'Zeigt die Erinnerungen des Tages zusammen', 'Все напоминания дня в одном уведомлении'],
   'summary_time': ['Özet saati', 'Summary time', 'Uhrzeit der Übersicht', 'Время сводки'],
 
+  // Galeri albümleri
+  'albums': ['Albümler', 'Albums', 'Alben', 'Альбомы'],
+  'album_count': ['{n} dosya', '{n} files', '{n} Dateien', 'Файлов: {n}'],
+  'album_rename': ['Albümü yeniden adlandır', 'Rename album', 'Album umbenennen', 'Переименовать альбом'],
+  'album_delete': ['Albümü sil', 'Delete album', 'Album löschen', 'Удалить альбом'],
+  'album_delete_empty': ['"{a}" albümü silinsin mi?', 'Delete the album "{a}"?', 'Album „{a}“ löschen?', 'Удалить альбом «{a}»?'],
+  'album_delete_full': ['"{a}" albümünde {n} dosya var. Dosyalar ne olsun? Silinen dosyalar geri getirilemez.', 'The album "{a}" has {n} files. What should happen to them? Deleted files cannot be restored.', 'Das Album „{a}“ enthält {n} Dateien. Was soll damit geschehen? Gelöschte Dateien können nicht wiederhergestellt werden.', 'В альбоме «{a}» файлов: {n}. Что с ними сделать? Удалённые файлы нельзя восстановить.'],
+  'album_move': ['Dosyaları "{a}" albümüne taşı', 'Move files to "{a}"', 'Dateien nach „{a}“ verschieben', 'Переместить файлы в «{a}»'],
+  'album_delete_with_files': ['Dosyalarla birlikte sil', 'Delete with files', 'Mit Dateien löschen', 'Удалить вместе с файлами'],
+  'album_deleted': ['{a} silindi', '{a} deleted', '{a} gelöscht', 'Удалено: {a}'],
+  'album_exists': ['Bu adda bir albüm zaten var', 'An album with this name already exists', 'Ein Album mit diesem Namen existiert bereits', 'Альбом с таким именем уже есть'],
+
   // Yere göre hatırlatma
   'pl_title': ['Yere göre hatırlat', 'Remind me at a place', 'Ortsbezogen erinnern', 'Напоминания по месту'],
   'pl_add': ['Alan ekle', 'Add area', 'Bereich hinzufügen', 'Добавить зону'],

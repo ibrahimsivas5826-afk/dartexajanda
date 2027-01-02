@@ -159,6 +159,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   Future<void> _showFolderPicker(String filePath, String type) async {
     final l10n = AppLocalizations.of(context);
+    var added = false;
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -175,6 +176,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 leading: const Icon(Icons.folder, size: 20),
                 title: Text(_displayFolderName(folderKey), style: const TextStyle(fontSize: 13)),
                 onTap: () {
+                  added = true;
                   setState(() {
                     _folders[folderKey]!.add({
                       'path': filePath,
@@ -200,6 +202,165 @@ class _GalleryScreenState extends State<GalleryScreen> {
         ],
       ),
     );
+    // Albüm seçilmediyse gizli kopya telefonda kalmasın.
+    if (!added) await _deleteFile(filePath);
+  }
+
+  /// Dosyanın uygulamadaki kopyasını siler.
+  static Future<void> _deleteFile(String path) async {
+    try {
+      final f = File(path);
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+  }
+
+  void _toast(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
+
+  /// Albüm listesi: seçme, yeniden adlandırma, silme.
+  Future<void> _openAlbums() async {
+    final l10n = AppLocalizations.of(context);
+    final total = _folders.values.fold<int>(0, (n, l) => n + l.length);
+    final action = await showModalBottomSheet<(String, String)>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.7),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: Text(_displayAll()),
+                trailing: Text('$total'),
+                selected: _currentFolder == _allKey,
+                onTap: () => Navigator.pop(c, ('open', _allKey)),
+              ),
+              for (final key in _folders.keys)
+                ListTile(
+                  leading: const Icon(Icons.folder),
+                  title: Text(_displayFolderName(key)),
+                  subtitle: Text(tr('album_count', {'n': _folders[key]!.length})),
+                  selected: _currentFolder == key,
+                  onTap: () => Navigator.pop(c, ('open', key)),
+                  trailing: key == _defaultAlbumKey
+                      ? null
+                      : Row(mainAxisSize: MainAxisSize.min, children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined),
+                            tooltip: tr('album_rename'),
+                            onPressed: () => Navigator.pop(c, ('rename', key)),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, color: Colors.red),
+                            tooltip: tr('album_delete'),
+                            onPressed: () => Navigator.pop(c, ('delete', key)),
+                          ),
+                        ]),
+                ),
+              ListTile(
+                leading: const Icon(Icons.create_new_folder),
+                title: Text(l10n?.newAlbum ?? 'Yeni Albüm'),
+                onTap: () => Navigator.pop(c, ('new', '')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    switch (action.$1) {
+      case 'open':
+        setState(() => _currentFolder = action.$2);
+      case 'rename':
+        await _renameAlbum(action.$2);
+      case 'delete':
+        await _deleteAlbum(action.$2);
+      case 'new':
+        await _createFolder();
+    }
+  }
+
+  Future<void> _deleteAlbum(String key) async {
+    final l10n = AppLocalizations.of(context);
+    final count = _folders[key]?.length ?? 0;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('album_delete')),
+        content: Text(count == 0
+            ? tr('album_delete_empty', {'a': key})
+            : tr('album_delete_full', {'a': key, 'n': count})),
+        actionsOverflowButtonSpacing: 4,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(l10n?.cancel ?? 'İptal'),
+          ),
+          if (count > 0)
+            TextButton(
+              onPressed: () => Navigator.pop(c, 'move'),
+              child: Text(tr('album_move', {'a': _displayFolderName(_defaultAlbumKey)})),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, 'delete'),
+            child: Text(count == 0 ? (l10n?.delete ?? 'Sil') : tr('album_delete_with_files'),
+                style: const TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final items = _folders[key] ?? const <Map<String, dynamic>>[];
+    setState(() {
+      _folders.remove(key);
+      if (choice == 'move') _folders.putIfAbsent(_defaultAlbumKey, () => []).addAll(items);
+      if (_currentFolder == key) _currentFolder = _allKey;
+    });
+    await _saveData();
+    if (choice == 'delete') {
+      for (final i in items) {
+        await _deleteFile(i['path'] as String);
+      }
+    }
+    if (mounted) _toast(tr('album_deleted', {'a': key}));
+  }
+
+  Future<void> _renameAlbum(String key) async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController(text: key);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('album_rename')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: l10n?.albumName ?? 'Albüm adı'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(l10n?.cancel ?? 'İptal')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, controller.text.trim()),
+            child: Text(l10n?.save ?? 'Kaydet'),
+          ),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty || name == key || !mounted) return;
+    if (name == _allKey || _folders.containsKey(name)) {
+      _toast(tr('album_exists'));
+      return;
+    }
+    setState(() {
+      // Sıra değişmesin.
+      _folders = {for (final e in _folders.entries) e.key == key ? name : e.key: e.value};
+      if (_currentFolder == key) _currentFolder = name;
+    });
+    await _saveData();
   }
 
   void _deleteItem(String folderName, int index) {
@@ -219,16 +380,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
               final removedPath = _folders[folderName]![index]['path'] as String;
               setState(() {
                 _folders[folderName]!.removeAt(index);
-                if (_folders[folderName]!.isEmpty && folderName != _defaultAlbumKey) {
-                  _folders.remove(folderName);
-                }
               });
               _saveData();
               // Dosyanın kendisini de sil (depolama dolmasın, gizlilik için).
-              try {
-                final f = File(removedPath);
-                if (await f.exists()) await f.delete();
-              } catch (_) {}
+              await _deleteFile(removedPath);
               if (!context.mounted) return;
               Navigator.pop(context);
               if (!mounted) return;
@@ -271,30 +426,16 @@ class _GalleryScreenState extends State<GalleryScreen> {
         backgroundColor: const Color(0xFF6C63FF),
         foregroundColor: Colors.white,
         actions: [
-          PopupMenuButton<String>(
+          if (_currentFolder != _allKey && _currentFolder != _defaultAlbumKey)
+            IconButton(
+              icon: const Icon(Icons.delete_outline, size: 22),
+              onPressed: () => _deleteAlbum(_currentFolder),
+              tooltip: tr('album_delete'),
+            ),
+          IconButton(
             icon: const Icon(Icons.folder, size: 22),
-            onSelected: (value) {
-              if (mounted) {
-                setState(() {
-                  _currentFolder = value;
-                });
-              }
-            },
-            itemBuilder: (context) {
-              final List<PopupMenuEntry<String>> items = [
-                PopupMenuItem(
-                  value: _allKey,
-                  child: Text(_displayAll(), style: const TextStyle(fontSize: 13)),
-                ),
-              ];
-              for (var folder in _folders.keys) {
-                items.add(PopupMenuItem(
-                  value: folder,
-                  child: Text(_displayFolderName(folder), style: const TextStyle(fontSize: 13)),
-                ));
-              }
-              return items;
-            },
+            onPressed: _openAlbums,
+            tooltip: tr('albums'),
           ),
           IconButton(
             icon: const Icon(Icons.create_new_folder, size: 22),
